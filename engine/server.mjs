@@ -2,6 +2,7 @@
 // No dependencies. Run: node engine/server.mjs   (PORT, RPC_URL, SITE_DIR env vars are optional)
 import http from "node:http";
 import fs from "node:fs";
+import crypto from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { AsyncLocalStorage } from "node:async_hooks";
@@ -176,6 +177,40 @@ async function indexer() {
 // other modules (the firewall store) register a synchronous flush here; it runs before the process exits
 const exitHooks = [];
 export const onExit = (fn) => exitHooks.push(fn);
+
+/* ---------------- public stats ----------------
+   Aggregate counters only, for the live numbers on the site: no addresses are stored. A scanned wallet is kept as a
+   short salted hash, so the count is of distinct wallets and its latest scan result replaces the previous one. */
+const STATS_FILE = path.join(DATA, "stats.json");
+const stats = (() => {
+  try { const j = JSON.parse(fs.readFileSync(STATS_FILE, "utf8")); if (j && typeof j === "object" && j.v === 1) return j; } catch {}
+  return { v: 1, since: Date.now(), salt: crypto.randomBytes(16).toString("hex"), scans: 0, wallets: {}, checks: { allow: 0, review: 0, block: 0 }, sent: 0, held: 0, blocked: 0 };
+})();
+let statsT = null;
+function statsSave() { if (!statsT) statsT = setTimeout(() => { statsT = null; try { fs.writeFileSync(STATS_FILE + ".tmp", JSON.stringify(stats)); fs.renameSync(STATS_FILE + ".tmp", STATS_FILE); } catch (e) { console.error("stats save", e.message); } }, 2000); }
+onExit(() => { if (statsT) { clearTimeout(statsT); statsT = null; try { fs.writeFileSync(STATS_FILE, JSON.stringify(stats)); } catch {} } });
+const WALLETS_MAX = 200_000;
+export function statScan(owner, approvals) {
+  const h = crypto.createHash("sha256").update(stats.salt + owner.toLowerCase()).digest("hex").slice(0, 16);
+  const risky = approvals.filter((x) => x.unlimited || x.spenderKind === "wallet").length;
+  if (!(h in stats.wallets)) { const ks = Object.keys(stats.wallets); if (ks.length >= WALLETS_MAX) delete stats.wallets[ks[0]]; }
+  stats.wallets[h] = [approvals.length, risky]; stats.scans++; statsSave();
+}
+/** one firewall event: status is sent | failed | held | blocked | checked */
+export function statEvent(verdict, status) {
+  if (verdict in stats.checks) stats.checks[verdict]++;
+  if (status === "sent") stats.sent++; else if (status === "held") stats.held++; else if (status === "blocked") stats.blocked++;
+  statsSave();
+}
+export function publicStats() {
+  let open = 0, risky = 0, riskyWallets = 0;
+  for (const [n, r] of Object.values(stats.wallets)) { open += n; risky += r; if (r) riskyWallets++; }
+  const st = idxStatus();
+  return { since: new Date(stats.since).toISOString(), walletsScanned: Object.keys(stats.wallets).length, scans: stats.scans,
+    approvalsFound: open, riskyApprovalsFound: risky, walletsWithRisk: riskyWallets,
+    checks: { ...stats.checks, total: stats.checks.allow + stats.checks.review + stats.checks.block }, sent: stats.sent, held: stats.held, blocked: stats.blocked,
+    index: { wallets: st.owners, tokens: st.tokens, fromBlock: st.indexedFrom, toBlock: st.indexedTo } };
+}
 for (const sig of ["SIGINT", "SIGTERM"]) process.on(sig, () => { for (const fn of exitHooks) { try { fn(); } catch (e) { console.error("exit hook", e.message); } } try { idxDirty = true; idxSave(); } catch {} process.exit(0); });
 
 // first block where a contract has code (binary search on historical state), cached. A failed read throws and caches
@@ -361,8 +396,14 @@ route("GET", /^\/api\/scan$/, async (req, res, ip, url) => {
   const a = url.searchParams.get("address") || "";
   if (!/^0x[0-9a-fA-F]{40}$/.test(a)) return send(res, 400, { error: "address must be 0x followed by 40 hex characters" });
   if (limited(ip, "scan", 10)) return send(res, 429, { error: "Too many scans from this address. Try again in a minute." });
-  try { send(res, 200, await withPrio("mid", () => scanApprovals(a))); }
+  try { const r = await withPrio("mid", () => scanApprovals(a)); statScan(a, r.approvals || []); send(res, 200, r); }
   catch (e) { send(res, 502, { error: "Chain read failed: " + e.message }); }
+});
+
+let statsMemo = { at: 0, v: null };
+route("GET", /^\/api\/stats$/, async (req, res) => {
+  if (Date.now() - statsMemo.at > 15_000) statsMemo = { at: Date.now(), v: publicStats() };
+  send(res, 200, statsMemo.v, { "cache-control": "public, max-age=15" });
 });
 
 route("GET", /^\/api\/health$/, async (req, res) => {

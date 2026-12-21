@@ -3,7 +3,7 @@
 import os, re, html
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = os.path.join(ROOT, "site")
-V = "20"
+V = "21"
 O = "https://vigilshield.xyz"
 GH = "https://github.com/vigilshield/vigil"
 XURL = "https://x.com/VigilOnRH"

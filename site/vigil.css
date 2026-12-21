@@ -164,6 +164,24 @@ h1,h2,h3{letter-spacing:-.035em;line-height:1.02;font-weight:700}
 .ckr .row:last-child{border-bottom:0}
 .ckr .row .m{font-family:var(--mono);font-size:12.5px;color:var(--body)}
 .ckr .msg{padding:22px 18px;font-size:14px;color:var(--body)}
+.ckr .row.rv{opacity:.55}
+.ckr .acts{display:flex;align-items:center;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.ckr .rvk{height:26px;padding:0 10px;border-radius:6px;border:1px solid var(--line);background:var(--ink-2);color:var(--fg);font:500 12px var(--sans,inherit);cursor:pointer}
+.ckr .rvk:hover{background:var(--ink-3)}
+.ckr .rvk:disabled{cursor:default;opacity:.6}
+.ckr .share{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 18px;border-top:1px solid var(--line);background:var(--ink-2);font-size:13px;color:var(--body)}
+.ckr .share .btn{height:34px}
+.ckr .note{padding:10px 18px;font-size:12.5px;color:var(--mute);border-top:1px solid var(--line)}
+.ckr .note a{color:var(--fg)}
+.lstats{margin-top:22px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.lstats .ls[hidden]{display:none}
+.lstats .ls{border:1px solid var(--line);border-radius:12px;background:var(--card);padding:14px 16px;text-align:left}
+.lstats .ls b{display:block;font-size:24px;font-weight:600;letter-spacing:-.02em;color:var(--fg);font-variant-numeric:tabular-nums}
+.lstats .ls span{font-size:12.5px;color:var(--mute)}
+.lstats .lsnote{grid-column:1/-1;margin:4px 0 0;font-size:12.5px;color:var(--mute);text-align:center}
+.lstats .lsnote b{color:var(--body);font-weight:500}
+.lstats .dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#3fbf6f;margin-right:6px;vertical-align:middle;box-shadow:0 0 0 3px rgba(63,191,111,.18)}
+@media (max-width:760px){.lstats{grid-template-columns:repeat(2,minmax(0,1fr))}.ckr .row{grid-template-columns:1fr auto}.ckr .row>div:nth-child(2){grid-column:1/-1;order:3}}
 .spin{width:14px;height:14px;border-radius:50%;border:2px solid var(--line-2);border-top-color:var(--fg);animation:sp .7s linear infinite;display:inline-block;vertical-align:-2px}
 @keyframes sp{to{transform:rotate(360deg)}}
 

@@ -155,6 +155,9 @@
   (async function loop() { let i = 0; await sleep(900); for (;;) { if (heroVis && !hp.touched) (i++ % 2 ? heroDrain : heroSwap)(); await sleep(3600); } })();
 
   /* ---------------- approval scan ---------------- */
+  const RH = { chainId: "0x1237", chainName: "Robinhood Chain", nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 }, rpcUrls: ["https://rpc.mainnet.chain.robinhood.com"], blockExplorerUrls: ["https://robinhoodchain.blockscout.com"] };
+  const isHexAddr = (v) => /^0x[0-9a-fA-F]{40}$/.test(String(v || ""));
+  let scanOwner = "", scanList = [];
   $("#ckForm").onsubmit = async (e) => {
     e.preventDefault();
     const a = $("#ckAddr").value.trim();
@@ -165,17 +168,71 @@
       const r = await fetch("/api/scan?address=" + encodeURIComponent(a));
       const j = await r.json().catch(() => ({ error: r.status === 504 || r.status === 502 ? "The scan took too long and timed out. Try again in a minute; results are cached once it finishes." : "Unexpected answer from the scan (" + r.status + ")." }));
       if (!r.ok || j.error) throw new Error(j.error || "scan failed (" + r.status + ")");
-      const L = j.approvals || [];
+      const L = (j.approvals || []).filter((x) => isHexAddr(x.token) && isHexAddr(x.spender));
+      scanOwner = a.toLowerCase(); scanList = L;
       const risky = L.filter((x) => x.unlimited || x.spenderKind === "wallet").length;
       // token symbols come from the token contract itself: attacker-controlled, so strip markup characters and escape
       const sym = (v) => escH(String(v || "").replace(/[<>"'&]/g, "").trim() || "token");
       const sh = (v) => { v = String(v || ""); return escH(v.slice(0, 8) + "…" + v.slice(-4)); };
-      const rows = L.map((x) => `<div class="row"><div><b>${sym(x.symbol)}</b><div class="m">${sh(x.token)}</div></div><div class="m">spender ${sh(x.spender)} · ${escH(x.spenderKind)}</div><div>${x.unlimited ? '<span class="badge b-red">Unlimited</span>' : x.spenderKind === "wallet" ? '<span class="badge b-red">To a wallet</span>' : '<span class="badge b-mute">' + escH(String(x.amount || "").replace(/[<>"'&]/g, "")) + "</span>"}</div></div>`).join("");
-      out.innerHTML = `<div class="ckr"><div class="hd"><span><b>${L.length}</b> open approval${L.length === 1 ? "" : "s"}${risky ? ` · <span class="red">${risky} risky</span>` : ""}</span><span class="label">${+j.tokensChecked || 0} busiest tokens, full history · every token, last ${fmt(Math.max(0, (+j.head || 0) - (+j.recentFrom || +j.head || 0)))} blocks</span></div>${rows || '<div class="msg">No open approvals. Nothing can spend this wallet\'s tokens right now.</div>'}</div>`;
+      const rows = L.map((x, i) => `<div class="row" data-i="${i}"><div><b>${sym(x.symbol)}</b><div class="m">${sh(x.token)}</div></div><div class="m">spender ${sh(x.spender)} · ${escH(x.spenderKind)}</div><div class="acts">${x.unlimited ? '<span class="badge b-red">Unlimited</span>' : x.spenderKind === "wallet" ? '<span class="badge b-red">To a wallet</span>' : '<span class="badge b-mute">' + escH(String(x.amount || "").replace(/[<>"'&]/g, "")) + "</span>"}<button class="rvk" type="button" data-i="${i}">Revoke</button></div></div>`).join("");
+      const text = risky
+        ? `I just scanned my wallet with @VigilOnRH: ${L.length} open approval${L.length === 1 ? "" : "s"}, ${risky} of them risky.\n\nApprovals never expire on their own. Check yours on Robinhood Chain, free:`
+        : L.length ? `I just scanned my wallet with @VigilOnRH: ${L.length} open approval${L.length === 1 ? "" : "s"}, none risky.\n\nApprovals never expire on their own. Check yours on Robinhood Chain, free:`
+        : `My wallet is clean: 0 open approvals on Robinhood Chain, checked with @VigilOnRH.\n\nApprovals never expire on their own. Check yours, free:`;
+      const share = "https://x.com/intent/post?text=" + encodeURIComponent(text) + "&url=" + encodeURIComponent("https://vigilshield.xyz/#scan");
+      out.innerHTML = `<div class="ckr"><div class="hd"><span><b>${L.length}</b> open approval${L.length === 1 ? "" : "s"}${risky ? ` · <span class="red">${risky} risky</span>` : ""}</span><span class="label">${+j.tokensChecked || 0} busiest tokens, full history · every token, last ${fmt(Math.max(0, (+j.head || 0) - (+j.recentFrom || +j.head || 0)))} blocks</span></div>${rows || '<div class="msg">No open approvals. Nothing can spend this wallet\'s tokens right now.</div>'}${L.length ? '<div class="note" id="rvNote">Revoke sends one transaction from the wallet that gave the approval (a small gas fee). Vigil never sees your key.</div>' : ""}<div class="share"><span>Share the result, not the address.</span><a class="btn btn-soft btn-sm" href="${share}" target="_blank" rel="noopener"><i data-ic="xl" data-s="13"></i>Share on X</a></div></div>`;
+      paintIcons(out);
+      loadStats();
     } catch (err) {
       out.innerHTML = `<div class="ckr"><div class="msg">The scan could not finish. ${escH(err && err.message ? err.message : "Network error.")}</div></div>`;
     }
   };
+  // revoke: approve(spender, 0) for an ERC-20, setApprovalForAll(operator, false) for an NFT collection
+  $("#ckOut").addEventListener("click", async (ev) => {
+    const btn = ev.target.closest(".rvk"); if (!btn) return;
+    const x = scanList[+btn.dataset.i]; const note = $("#rvNote");
+    const say = (m) => { if (note) note.innerHTML = m; };
+    if (!x) return;
+    const eth = window.ethereum;
+    if (!eth || !eth.request) { say("No wallet found in this browser. Open vigilshield.xyz in your wallet's browser (MetaMask, Rabby, Coinbase Wallet) to revoke."); return; }
+    btn.disabled = true; const label = btn.textContent; btn.textContent = "Check wallet…";
+    try {
+      const accs = await eth.request({ method: "eth_requestAccounts" });
+      const from = String((accs || [])[0] || "").toLowerCase();
+      if (from !== scanOwner) throw new Error(`Your wallet is connected as ${from.slice(0, 6)}…${from.slice(-4)}. Only ${scanOwner.slice(0, 6)}…${scanOwner.slice(-4)} can revoke its own approvals: switch to that account and try again.`);
+      if (String(await eth.request({ method: "eth_chainId" })).toLowerCase() !== RH.chainId) {
+        try { await eth.request({ method: "wallet_switchEthereumChain", params: [{ chainId: RH.chainId }] }); }
+        catch (e) { if (e && (e.code === 4902 || /unrecognized|not added|unknown chain/i.test(e.message || ""))) await eth.request({ method: "wallet_addEthereumChain", params: [RH] }); else throw e; }
+      }
+      const pad = (v) => v.toLowerCase().replace(/^0x/, "").padStart(64, "0");
+      const data = (x.type === "erc20" ? "0x095ea7b3" : "0xa22cb465") + pad(x.spender) + "0".repeat(64);
+      btn.textContent = "Confirm in wallet…";
+      const hash = await eth.request({ method: "eth_sendTransaction", params: [{ from, to: x.token, data }] });
+      if (!/^0x[0-9a-fA-F]{64}$/.test(String(hash))) throw new Error("The wallet did not return a transaction hash.");
+      btn.textContent = "Revoked"; btn.closest(".row").classList.add("rv");
+      say(`Revoke sent: <a href="https://robinhoodchain.blockscout.com/tx/${hash}" target="_blank" rel="noopener">view the transaction</a>. Scan again in a minute to confirm it is gone.`);
+    } catch (e) {
+      btn.disabled = false; btn.textContent = label;
+      say(escH(e && e.code === 4001 ? "Cancelled in the wallet. Nothing was sent." : (e && e.message) || "The wallet refused the request."));
+    }
+  });
+
+  /* ---------------- live stats ---------------- */
+  async function loadStats() {
+    try {
+      const r = await fetch("/api/stats"); if (!r.ok) return; const j = await r.json();
+      const n = (v) => fmt(Math.max(0, Math.round(+v || 0)));
+      $("#lsWallets").textContent = n(j.walletsScanned); $("#lsRisky").textContent = n(j.riskyApprovalsFound);
+      $("#lsChecks").textContent = n(j.checks && j.checks.total); $("#lsStopped").textContent = n((+j.held || 0) + (+j.blocked || 0));
+      $("#lsIdx").textContent = n(j.index && j.index.wallets);
+      const d = new Date(j.since); if (!isNaN(d)) $("#lsSince").textContent = d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+      // the counters only show once there is something to count; the index line is shown from the start
+      const few = (+j.walletsScanned || 0) < 10;
+      document.querySelectorAll("#liveStats .ls").forEach((el) => (el.hidden = few));
+      $("#liveStats").hidden = false;
+    } catch {}
+  }
+  if ($("#liveStats")) { let statsOn = false; onView($("#scan"), (v) => { if (v && !statsOn) { statsOn = true; loadStats(); setInterval(() => document.hidden || loadStats(), 30000); } }); }
 
   /* ---------------- live guard ---------------- */
   const gs = new S($("#isoGuard"), { u: 36 });

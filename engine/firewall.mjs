@@ -7,7 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
-import { rpc, headHex as cachedHead, route, send, readBody, limited, codeKind, tokenMeta, fmtUnits, bornInfo, scanApprovals, withPrio, capSet, onExit, CHAIN_ID } from "./server.mjs";
+import { rpc, headHex as cachedHead, route, send, readBody, limited, codeKind, tokenMeta, fmtUnits, bornInfo, scanApprovals, statEvent, withPrio, capSet, onExit, CHAIN_ID } from "./server.mjs";
 import { decodeSignedTx, recoverPersonal } from "./crypto.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -280,6 +280,7 @@ export async function analyze(tx, u) {
 function log(u, entry) {
   const e = { id: rid(6), at: Date.now(), ...entry };
   u.activity.unshift(e); if (u.activity.length > 500) u.activity.length = 500; save();
+  try { statEvent(e.verdict, e.status); } catch {}
   return e;
 }
 const pub = (a) => { const { raw, ...rest } = a; return rest; };

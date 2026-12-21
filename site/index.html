@@ -20,8 +20,8 @@
 <link rel="icon" href="img/logo-32.png" type="image/png" sizes="32x32" />
 <link rel="apple-touch-icon" href="img/logo-180.png" />
 <link rel="preload" href="fonts/Inter-400.woff2" as="font" type="font/woff2" crossorigin />
-<link rel="stylesheet" href="fonts.css?v=20" />
-<link rel="stylesheet" href="vigil.css?v=20" />
+<link rel="stylesheet" href="fonts.css?v=21" />
+<link rel="stylesheet" href="vigil.css?v=21" />
 </head>
 <body>
 
@@ -118,7 +118,7 @@
     <div class="head center">
       <span class="eyebrow">Free approval scan</span>
       <h2 class="h2 reveal">Who can still move <span class="g">your tokens today?</span></h2>
-      <p>Approvals never expire on their own. Drop any Robinhood Chain address below to list every allowance it still grants. Read-only: nothing to connect, nothing to sign.</p>
+      <p>Approvals never expire on their own. Drop any Robinhood Chain address below to list every allowance it still grants. The scan is read-only: nothing to connect, nothing to sign. Found one you no longer need? Revoke it from your own wallet in one click.</p>
     </div>
     <div class="ck">
       <form class="ckf" id="ckForm">
@@ -127,6 +127,13 @@
         <button class="btn" type="submit"><i data-ic="shield" data-s="15"></i>Scan</button>
       </form>
       <div id="ckOut"></div>
+      <div class="lstats" id="liveStats" hidden>
+        <div class="ls"><b id="lsWallets">0</b><span>wallets scanned</span></div>
+        <div class="ls"><b id="lsRisky">0</b><span>risky approvals found</span></div>
+        <div class="ls"><b id="lsChecks">0</b><span>agent sends checked</span></div>
+        <div class="ls"><b id="lsStopped">0</b><span>sends held or blocked</span></div>
+        <p class="lsnote"><span class="dot"></span>Live counts from this server, since <span id="lsSince">launch</span>. Approval activity of <b id="lsIdx">0</b> Robinhood Chain wallets indexed so far.</p>
+      </div>
     </div>
   </div>
 </section>
@@ -465,7 +472,7 @@
   </div>
 </footer>
 
-<script src="iso.js?v=20"></script>
-<script src="vigil.js?v=20"></script>
+<script src="iso.js?v=21"></script>
+<script src="vigil.js?v=21"></script>
 </body>
 </html>
