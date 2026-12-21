@@ -50,6 +50,7 @@
 <li><strong>Your rules and a hash of each API key.</strong> Never the key itself.</li>
 <li><strong>Activity</strong>: the transactions your keys check or send (addresses, amounts, verdicts, reasons), the last 500 per owner.</li>
 <li><strong>Held sends</strong>: the signed bytes, for up to 24 hours.</li>
+<li><strong>Approval scan totals</strong>: for the public counters on the home page, each scanned address is kept only as a salted one-way hash with its number of open and risky approvals, so we can count distinct wallets. The address itself is not stored; scan results are cached in memory for one minute.</li>
 <li><strong>A session cookie</strong> (<code>vgs</code>), only after you sign in. No tracking or advertising cookies.</li>
 </ul>
 <p>Transactions are public on the chain anyway; the log exists so you can see what your agent did.</p>
