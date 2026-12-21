@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Docs · Vigil</title>
+<meta name="description" content="Connect an AI agent to Vigil with MCP, an RPC URL or REST. Verdicts, rules, error codes." />
+<meta name="theme-color" content="#0a0706" />
+<meta property="og:title" content="Docs · Vigil" />
+<meta property="og:description" content="Connect an AI agent to Vigil with MCP, an RPC URL or REST. Verdicts, rules, error codes." />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://vigilshield.xyz/docs.html" />
+<meta property="og:image" content="https://vigilshield.xyz/img/logo-512.png" />
+<link rel="canonical" href="https://vigilshield.xyz/docs.html" />
+<meta name="twitter:card" content="summary" />
+<link rel="icon" href="img/logo-32.png" type="image/png" sizes="32x32" />
+<link rel="apple-touch-icon" href="img/logo-180.png" />
+<link rel="preload" href="fonts/Inter-700.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="stylesheet" href="fonts.css?v=14" />
+<link rel="stylesheet" href="vigil.css?v=14" />
+<link rel="stylesheet" href="page.css?v=14" />
+</head>
+<body>
+<header class="nav stuck" id="nav">
+  <div class="wrap">
+    <a class="brand" href="/"><img src="img/logo-256.png" alt="" />vigil</a>
+    <nav class="nav-links"><a href="/#how">How It Works</a><a href="/#scan">Approval Scan</a><a href="docs.html" class="on">Docs</a><a href="learn.html">Guides</a></nav>
+    <div class="nav-cta">
+      <a class="btn btn-soft btn-sm gh" href="https://github.com/vigilshield/vigil" target="_blank" rel="noopener" aria-label="Vigil on GitHub"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.11.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.34-1.29-1.7-1.29-1.7-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.7 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.68.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg></a>
+      <a class="btn btn-soft btn-sm" href="docs.html#quickstart"><span class="mono" style="font-size:12px">&gt;_</span> Get the endpoint</a>
+      <a class="btn btn-acc btn-sm" href="/app">Open App</a>
+    </div>
+    <button class="burger" id="burger" aria-label="Menu"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  </div>
+</header>
+<div class="mnav" id="mnav">
+  <a href="/#how">How it works</a><a href="/#scan">Approval scan</a><a href="docs.html">Docs</a><a href="learn.html">Guides</a><a href="https://github.com/vigilshield/vigil" target="_blank" rel="noopener">GitHub</a>
+  <a class="btn btn-dark btn-lg" href="/app">Open App</a>
+</div>
+<section class="ph"><div class="wrap"><span class="eyebrow">Docs</span><h1>Put a dry run in front of <span class="g">every send</span></h1><p>One key, three ways in. Your agent keeps its own key and signs as usual; Vigil decides what reaches Robinhood Chain.</p></div></section>
+<div class="wrap doc"><aside class="toc"><h6>START</h6><a href="#quickstart">Quickstart</a><a href="#verdicts">Verdicts</a><h6>CONNECT</h6><a href="#mcp">MCP</a><a href="#rpc">RPC proxy</a><a href="#rest">REST API</a><h6>CONTROL</h6><a href="#rules">Rules</a><a href="#limits">Limits</a></aside><article class="prose">
+<section id="quickstart"><h2>Quickstart</h2>
+<p>Vigil sits between your agent and Robinhood Chain (chain id <code>4663</code>). Your agent keeps signing with its own key; Vigil decides whether a signed send reaches the chain. Three steps:</p>
+<ol>
+<li><strong>Sign in</strong> at <a href="/app">/app</a> with the wallet that owns the agent. It is a free signature, not a transaction.</li>
+<li><strong>Create a key</strong> (<code>vgl_…</code>) and set your rules: per-send cap, daily cap, allowlist, holds.</li>
+<li><strong>Point your agent at Vigil</strong> through MCP, the RPC proxy or REST. All three use the same key and the same rules.</li>
+</ol>
+<div class="note"><b>The key is shown once.</b> Vigil stores only a hash of it. Lost it? Revoke it in the app and make a new one.</div>
+<table><tr><th>Way in</th><th>Endpoint</th><th>Best for</th></tr>
+<tr><td>MCP</td><td><code>https://vigilshield.xyz/api/mcp</code></td><td>Claude Code, Claude Desktop, Cursor and other MCP clients</td></tr>
+<tr><td>RPC proxy</td><td><code>https://vigilshield.xyz/api/rpc/vgl_…</code></td><td>Bots on viem, ethers or web3.py: change one URL</td></tr>
+<tr><td>REST</td><td><code>https://vigilshield.xyz/api/v1/…</code></td><td>Anything that can send HTTP</td></tr></table>
+</section>
+
+<section id="verdicts"><h2>Verdicts</h2>
+<p>Every check replays the transaction on a fork of the current head block with <code>eth_simulateV1</code>, reads the asset moves and approvals it would make, and compares them with your rules. The result is one of three verdicts:</p>
+<table><tr><th>Verdict</th><th>What happens to a send</th></tr>
+<tr><td><b class="v-allow">allow</b></td><td>Broadcast right away. You get the transaction hash.</td></tr>
+<tr><td><b class="v-review">review</b></td><td>Held for 24 hours. You release or reject it in the app. Nothing is broadcast until you do.</td></tr>
+<tr><td><b class="v-block">block</b></td><td>Refused. The reasons are returned and logged.</td></tr></table>
+<h3>What triggers what</h3>
+<table><tr><th>Finding</th><th>Verdict</th></tr>
+<tr><td>Approval to a plain wallet (not a contract)</td><td class="v-block">block</td></tr>
+<tr><td>Unlimited or operator-wide approval, with "block unlimited approvals" on and the spender not on your allowlist</td><td class="v-block">block</td></tr>
+<tr><td>The call reverts on the fork</td><td class="v-block">block</td></tr>
+<tr><td>The send would take the last 24 h of outflow past your daily cap</td><td class="v-block">block</td></tr>
+<tr><td>Unlimited approval with the block rule off</td><td class="v-review">review</td></tr>
+<tr><td>ETH out above your per-send cap</td><td class="v-review">review</td></tr>
+<tr><td>Target contract younger than your hold window</td><td class="v-review">review</td></tr>
+<tr><td>Assets leave through a contract and nothing comes back, or they end up in a plain wallet</td><td class="v-review">review</td></tr>
+<tr><td>Target not on your allowlist, with "allowlist only" on</td><td class="v-review">review</td></tr>
+<tr><td>The wallet cannot cover the value</td><td class="v-review">review</td></tr></table>
+<p>The risk score (0–99) adds up the weight of each finding. It is a quick signal for your agent; the verdict is what Vigil acts on.</p>
+<div class="note warn"><b>Outflow counts ETH.</b> Per-send and daily caps measure native ETH leaving the wallet. Token transfers are shown in the balance change and checked for approvals and destinations, but they do not count toward the ETH caps yet.</div>
+</section>
+
+<section id="mcp"><h2>MCP</h2>
+<p>Vigil is a remote MCP server over streamable HTTP. Add it once and your agent gets seven tools.</p>
+<h3>Claude Code</h3>
+<pre><code class="shell">claude mcp add --transport http vigil https://vigilshield.xyz/api/mcp \
+  --header &quot;Authorization: Bearer vgl_YOUR_KEY&quot;</code></pre>
+<h3>Cursor, Claude Desktop and other clients</h3>
+<pre><code class="json">{
+  &quot;mcpServers&quot;: {
+    &quot;vigil&quot;: {
+      &quot;url&quot;: &quot;https://vigilshield.xyz/api/mcp&quot;,
+      &quot;headers&quot;: { &quot;Authorization&quot;: &quot;Bearer vgl_YOUR_KEY&quot; }
+    }
+  }
+}</code></pre>
+<h3>Tools</h3>
+<table><tr><th>Tool</th><th>What it does</th></tr>
+<tr><td><code>simulate_tx</code></td><td>Replay an unsigned transaction and return verdict, risk, balance changes, approvals and reasons. Call it before signing.</td></tr>
+<tr><td><code>submit_signed_tx</code></td><td>Hand over signed bytes. Allowed sends are broadcast; others are held or blocked.</td></tr>
+<tr><td><code>check_approvals</code></td><td>List an address's open token approvals.</td></tr>
+<tr><td><code>get_rules</code></td><td>Read the owner's rules for this key.</td></tr>
+<tr><td><code>get_activity</code></td><td>Recent checks and sends with verdicts.</td></tr>
+<tr><td><code>risk_score</code></td><td>Verdict, score and top three reasons, without the full diff.</td></tr>
+<tr><td><code>explain_verdict</code></td><td>A plain-words explanation of an earlier verdict by its activity id.</td></tr></table>
+<p><code>simulate_tx</code> and <code>risk_score</code> take <code>from</code>, <code>to</code>, <code>value_eth</code> (a string such as <code>"0.1"</code>) and <code>data</code>.</p>
+</section>
+
+<section id="rpc"><h2>RPC proxy</h2>
+<p>Swap your RPC URL for <code>https://vigilshield.xyz/api/rpc/vgl_YOUR_KEY</code>. Reads (<code>eth_call</code>, <code>eth_getBalance</code>, <code>eth_estimateGas</code>, logs, receipts and so on) pass straight through. Every <code>eth_sendRawTransaction</code> is decoded, the signer is recovered, and the send is checked before anything is broadcast.</p>
+<pre><code class="ts">import { createWalletClient, http } from &quot;viem&quot;;
+
+const wallet = createWalletClient({
+  account,
+  chain: robinhoodChain, // id 4663
+  transport: http(&quot;https://vigilshield.xyz/api/rpc/vgl_YOUR_KEY&quot;),
+});</code></pre>
+<pre><code class="python">from web3 import Web3
+
+w3 = Web3(Web3.HTTPProvider(&quot;https://vigilshield.xyz/api/rpc/vgl_YOUR_KEY&quot;))
+tx_hash = w3.eth.send_raw_transaction(signed.raw_transaction)</code></pre>
+<h3>When a send is held or blocked</h3>
+<p>You get JSON-RPC error <code>-32003</code> with the verdict and reasons in <code>data</code>:</p>
+<pre><code class="json">{
+  &quot;jsonrpc&quot;: &quot;2.0&quot;, &quot;id&quot;: 1,
+  &quot;error&quot;: {
+    &quot;code&quot;: -32003,
+    &quot;message&quot;: &quot;blocked by vigil&quot;,
+    &quot;data&quot;: {
+      &quot;verdict&quot;: &quot;block&quot;,
+      &quot;risk&quot;: 55,
+      &quot;reasons&quot;: [&quot;Approves unlimited USDG to a plain wallet (0xad50…33db). That is how drainers work.&quot;],
+      &quot;id&quot;: &quot;m6rQo3BY&quot;
+    }
+  }
+}</code></pre>
+<p><code>message</code> is <code>"held by vigil"</code> for a review. The <code>id</code> matches the row in your activity log.</p>
+<div class="note"><b>Vigil never signs.</b> <code>eth_sendTransaction</code>, <code>eth_sign</code>, <code>eth_signTypedData*</code> and <code>personal_*</code> are refused. Sign locally and send raw bytes. Transactions signed for another chain id are rejected.</div>
+</section>
+
+<section id="rest"><h2>REST API</h2>
+<p>Send <code>Authorization: Bearer vgl_YOUR_KEY</code> on every call. The limit is 120 calls a minute per key.</p>
+<h3>POST /api/v1/check</h3>
+<p>Check an unsigned transaction. Nothing is broadcast.</p>
+<pre><code class="shell">curl -X POST https://vigilshield.xyz/api/v1/check \
+  -H &quot;Authorization: Bearer vgl_YOUR_KEY&quot; \
+  -H &quot;content-type: application/json&quot; \
+  -d &#x27;{&quot;from&quot;:&quot;0xYourAgent&quot;,&quot;to&quot;:&quot;0xRouter&quot;,&quot;value_eth&quot;:&quot;0.01&quot;,&quot;data&quot;:&quot;0x…&quot;}&#x27;</code></pre>
+<pre><code class="json">{
+  &quot;id&quot;: &quot;Qy3T7c&quot;,
+  &quot;verdict&quot;: &quot;review&quot;,
+  &quot;risk&quot;: 25,
+  &quot;reasons&quot;: [{ &quot;level&quot;: &quot;review&quot;, &quot;text&quot;: &quot;1.5 ETH is over your 1 ETH per-send cap.&quot; }],
+  &quot;diff&quot;: [{ &quot;dir&quot;: &quot;out&quot;, &quot;symbol&quot;: &quot;ETH&quot;, &quot;amount&quot;: &quot;1.5&quot;, &quot;asset&quot;: &quot;0xeeee…eeee&quot; }],
+  &quot;approvals&quot;: [],
+  &quot;outWei&quot;: &quot;1500000000000000000&quot;,
+  &quot;simulated&quot;: { &quot;block&quot;: 143066542, &quot;status&quot;: &quot;success&quot;, &quot;gasUsed&quot;: 21000 }
+}</code></pre>
+<p>Use <code>value</code> (wei, as a string) instead of <code>value_eth</code> if you prefer.</p>
+<h3>POST /api/v1/submit</h3>
+<p>Body <code>{"raw":"0x…"}</code>, the signed transaction. The response has <code>status</code>: <code>sent</code> (with <code>hash</code>), <code>held</code>, <code>blocked</code>, <code>failed</code> or <code>invalid</code>, plus the full <code>check</code>.</p>
+<h3>GET /api/v1/activity?limit=50</h3>
+<p>The latest checks and sends for this key's owner, newest first.</p>
+</section>
+
+<section id="rules"><h2>Rules</h2>
+<p>Rules belong to the owner wallet and apply to every key it makes. Only the owner can change them, from the app. An agent can read them (<code>get_rules</code>) but has no way to raise them.</p>
+<table><tr><th>Rule</th><th>Default</th></tr>
+<tr><td>Per-send cap (ETH)</td><td><code>1</code></td></tr>
+<tr><td>Daily cap, rolling 24 h (ETH)</td><td><code>2.5</code></td></tr>
+<tr><td>Block unlimited approvals</td><td>on</td></tr>
+<tr><td>Hold contracts younger than (hours)</td><td><code>24</code></td></tr>
+<tr><td>Allowlist only</td><td>off</td></tr>
+<tr><td>Allowlist</td><td>empty: routers and contracts you trust, exempt from the unlimited-approval block</td></tr></table>
+<p>Set a cap to <code>0</code> to turn it off.</p>
+</section>
+
+<section id="limits"><h2>Limits and honest caveats</h2>
+<ul>
+<li>A simulation shows what a transaction does against the head block. State can change between the check and inclusion; a price can move or a pool can drain.</li>
+<li>Vigil reads behaviour, not intent. A malicious contract that behaves well on the fork and badly later will not be caught by one replay.</li>
+<li>Held sends are kept for 24 hours. A held send uses its nonce, so later sends from the same wallet wait behind it until you release or reject it.</li>
+<li>The service is in beta and free. There is no SLA yet.</li>
+</ul>
+<p>The engine is open source: <a href="https://github.com/vigilshield/vigil" target="_blank" rel="noopener">github.com/vigilshield/vigil</a>.</p>
+</section>
+</article></div>
+<footer>
+  <div class="wrap">
+    <div class="ft">
+      <div><a class="brand" href="/"><img src="img/logo-256.png" alt="" />vigil</a><p>A pre-sign guard between your AI agent and Robinhood Chain. Every trade rehearsed before you sign.</p></div>
+      <div><h6>PRODUCT</h6><ul><li><a href="/app">Open app</a></li><li><a href="/#scan">Approval scan</a></li><li><a href="/#guard">Live guard</a></li><li><a href="/#roadmap">Roadmap</a></li></ul></div>
+      <div><h6>DEVELOPERS</h6><ul><li><a href="docs.html">Docs</a></li><li><a href="docs.html#mcp">MCP quickstart</a></li><li><a href="docs.html#rpc">RPC proxy</a></li><li><a href="docs.html#rest">REST API</a></li></ul></div>
+      <div><h6>RESOURCES</h6><ul><li><a href="https://github.com/vigilshield/vigil" target="_blank" rel="noopener">GitHub</a></li><li><a href="learn.html">Guides</a></li><li><a href="security.html">Security</a></li><li><a href="terms.html">Terms</a></li><li><a href="privacy.html">Privacy</a></li></ul></div>
+    </div>
+    <div class="fb"><span>© 2026 Vigil · <a href="https://vigilshield.xyz/">vigilshield.xyz</a> · Not affiliated with Robinhood Markets, Inc.</span><span>Simulation lowers risk; it cannot remove it.</span></div>
+  </div>
+</footer>
+<script src="page.js?v=14"></script>
+</body>
+</html>

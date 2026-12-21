@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>App · Vigil</title>
+<meta name="description" content="Sign in, create agent keys, set spending rules, and release or reject held sends." />
+<meta name="theme-color" content="#0a0706" />
+<meta property="og:title" content="App · Vigil" />
+<meta property="og:description" content="Sign in, create agent keys, set spending rules, and release or reject held sends." />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://vigilshield.xyz/app" />
+<meta property="og:image" content="https://vigilshield.xyz/img/logo-512.png" />
+<link rel="canonical" href="https://vigilshield.xyz/app" />
+<meta name="twitter:card" content="summary" />
+<link rel="icon" href="img/logo-32.png" type="image/png" sizes="32x32" />
+<link rel="apple-touch-icon" href="img/logo-180.png" />
+<link rel="preload" href="fonts/Inter-700.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="stylesheet" href="fonts.css?v=14" />
+<link rel="stylesheet" href="vigil.css?v=14" />
+<link rel="stylesheet" href="page.css?v=14" />
+</head>
+<body>
+<header class="nav stuck" id="nav">
+  <div class="wrap">
+    <a class="brand" href="/"><img src="img/logo-256.png" alt="" />vigil</a>
+    <nav class="nav-links"><a href="/#how">How It Works</a><a href="/#scan">Approval Scan</a><a href="docs.html">Docs</a><a href="learn.html">Guides</a></nav>
+    <div class="nav-cta">
+      <a class="btn btn-soft btn-sm gh" href="https://github.com/vigilshield/vigil" target="_blank" rel="noopener" aria-label="Vigil on GitHub"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.11.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.34-1.29-1.7-1.29-1.7-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.7 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.68.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg></a>
+      <a class="btn btn-soft btn-sm" href="docs.html#quickstart"><span class="mono" style="font-size:12px">&gt;_</span> Get the endpoint</a>
+      <a class="btn btn-acc btn-sm" href="/app">Open App</a>
+    </div>
+    <button class="burger" id="burger" aria-label="Menu"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  </div>
+</header>
+<div class="mnav" id="mnav">
+  <a href="/#how">How it works</a><a href="/#scan">Approval scan</a><a href="docs.html">Docs</a><a href="learn.html">Guides</a><a href="https://github.com/vigilshield/vigil" target="_blank" rel="noopener">GitHub</a>
+  <a class="btn btn-dark btn-lg" href="/app">Open App</a>
+</div>
+<main class="wrap app" id="app">
+  <div class="app-gate" id="gate">
+    <img src="img/logo-256.png" alt="" />
+    <h1>Guard your agent</h1>
+    <p>Sign in with the wallet that owns your AI agent. You will sign a free message; it cannot move funds.</p>
+    <button class="btn btn-acc btn-lg" id="connect">Connect wallet</button>
+    <div class="err" id="gerr"></div>
+    <small>Works with any browser wallet (MetaMask, Rabby, Coinbase Wallet…). Vigil never asks for a key or seed phrase.</small>
+  </div>
+  <div id="dash" hidden>
+    <div class="ahead"><h1>Dashboard</h1><span class="addr" id="who"></span><button class="btn btn-soft btn-sm" id="logout">Sign out</button></div>
+    <div class="astats">
+      <div class="ast"><span class="label">ETH out, 24 h</span><b id="sOut">0</b></div>
+      <div class="ast"><span class="label">Held</span><b id="sHeld">0</b></div>
+      <div class="ast"><span class="label">Blocked</span><b id="sBlocked">0</b></div>
+      <div class="ast"><span class="label">Keys</span><b id="sKeys">0</b></div>
+    </div>
+    <div class="grid2">
+      <div>
+        <div class="panel"><h2>Held for you <span class="label">release or reject</span></h2><div class="list" id="held"></div></div>
+        <div class="panel"><h2>Activity <span class="label">newest first</span></h2><div class="list act" id="activity"></div></div>
+      </div>
+      <div>
+        <div class="panel"><h2>Agent keys</h2>
+          <div class="list" id="keys"></div>
+          <div class="row"><input class="in" id="klabel" placeholder="label, e.g. trading-bot" maxlength="40" style="flex:1" /><button class="btn btn-acc btn-sm" id="mkkey">New key</button></div>
+          <div id="newkey"></div>
+        </div>
+        <div class="panel"><h2>Rules</h2>
+          <div class="f"><div>Per-send cap<small>ETH; above this a send is held. 0 = off</small></div><input class="in" id="rMax" /></div>
+          <div class="f"><div>Daily cap<small>ETH out in a rolling 24 h; past it, blocked</small></div><input class="in" id="rCap" /></div>
+          <div class="f"><div>Hold young contracts<small>hours since deploy; 0 = off</small></div><input class="in" id="rHold" /></div>
+          <div class="f"><div>Block unlimited approvals<small>allowlisted spenders are exempt</small></div><label class="tg"><input type="checkbox" id="rUnl" /><span></span></label></div>
+          <div class="f"><div>Allowlist only<small>hold anything sent to a target not listed</small></div><label class="tg"><input type="checkbox" id="rOnly" /><span></span></label></div>
+          <div style="margin-top:10px"><span class="label">Allowlist</span><textarea class="in" id="rList" placeholder="one address per line" style="margin-top:8px"></textarea></div>
+          <div class="row"><button class="btn btn-acc btn-sm" id="save">Save rules</button><span class="err" id="rerr" style="margin:0"></span></div>
+        </div>
+        <div class="panel"><h2>Connect your agent</h2><p style="color:var(--body);font-size:14px;line-height:1.6">Use your key with MCP, the RPC proxy or REST. Copy-paste setup is in the <a href="docs.html#quickstart" style="color:var(--accent-2)">docs</a>.</p></div>
+      </div>
+    </div>
+  </div>
+</main>
+<footer>
+  <div class="wrap">
+    <div class="ft">
+      <div><a class="brand" href="/"><img src="img/logo-256.png" alt="" />vigil</a><p>A pre-sign guard between your AI agent and Robinhood Chain. Every trade rehearsed before you sign.</p></div>
+      <div><h6>PRODUCT</h6><ul><li><a href="/app">Open app</a></li><li><a href="/#scan">Approval scan</a></li><li><a href="/#guard">Live guard</a></li><li><a href="/#roadmap">Roadmap</a></li></ul></div>
+      <div><h6>DEVELOPERS</h6><ul><li><a href="docs.html">Docs</a></li><li><a href="docs.html#mcp">MCP quickstart</a></li><li><a href="docs.html#rpc">RPC proxy</a></li><li><a href="docs.html#rest">REST API</a></li></ul></div>
+      <div><h6>RESOURCES</h6><ul><li><a href="https://github.com/vigilshield/vigil" target="_blank" rel="noopener">GitHub</a></li><li><a href="learn.html">Guides</a></li><li><a href="security.html">Security</a></li><li><a href="terms.html">Terms</a></li><li><a href="privacy.html">Privacy</a></li></ul></div>
+    </div>
+    <div class="fb"><span>© 2026 Vigil · <a href="https://vigilshield.xyz/">vigilshield.xyz</a> · Not affiliated with Robinhood Markets, Inc.</span><span>Simulation lowers risk; it cannot remove it.</span></div>
+  </div>
+</footer>
+<script src="page.js?v=14"></script><script src="app.js?v=14"></script>
+</body>
+</html>

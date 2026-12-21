@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Vigil: Let your bot run hot. Keep your wallet cold.</title>
+<meta name="description" content="One endpoint between your AI agent and every venue on Robinhood Chain. Each swap replayed on a fork, each approval read, each outflow counted, before anything is broadcast." />
+<meta name="theme-color" content="#0a0706" />
+<meta property="og:title" content="Vigil: a dry run for every trade your AI makes" />
+<meta property="og:description" content="A pre-sign guard between your AI agent and Robinhood Chain. Every send rehearsed on a fork before you sign." />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://vigilshield.xyz/" />
+<meta property="og:image" content="https://vigilshield.xyz/img/logo-512.png" />
+<link rel="canonical" href="https://vigilshield.xyz/" />
+<meta name="twitter:card" content="summary" />
+<link rel="icon" href="img/logo-32.png" type="image/png" sizes="32x32" />
+<link rel="apple-touch-icon" href="img/logo-180.png" />
+<link rel="preload" href="fonts/Inter-700.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="stylesheet" href="fonts.css?v=14" />
+<link rel="stylesheet" href="vigil.css?v=14" />
+</head>
+<body>
+
+<div class="bar"><a href="#guard"><span class="up">Live on Robinhood Chain</span><span class="sep"></span><span class="nm">Vigil</span><span class="tx">Guard v1 is running: nothing reaches the chain without a dry run</span><i data-ic="arrow" data-s="14"></i></a></div>
+
+<header class="nav" id="nav">
+  <div class="wrap">
+    <a class="brand" href="/"><img src="img/logo-256.png" alt="" />vigil</a>
+    <nav class="nav-links">
+      <a href="#how">How It Works</a>
+      <a href="#scan">Approval Scan</a>
+      <a href="docs.html">Docs</a>
+      <a href="#learn">Guides</a>
+    </nav>
+    <div class="nav-cta">
+      <a class="btn btn-soft btn-sm gh" href="https://github.com/vigilshield/vigil" target="_blank" rel="noopener" aria-label="Vigil on GitHub"><i data-ic="gh" data-s="16"></i></a>
+      <a class="btn btn-soft btn-sm" href="docs.html#quickstart"><span class="mono" style="font-size:12px">&gt;_</span> Get the endpoint</a>
+      <a class="btn btn-acc btn-sm" href="/app">Open App</a>
+    </div>
+    <button class="burger" id="burger" aria-label="Menu"><i data-ic="menu" data-s="18"></i></button>
+  </div>
+</header>
+<div class="mnav" id="mnav">
+  <a href="#how">How it works</a><a href="#scan">Approval scan</a><a href="docs.html">Docs</a><a href="#learn">Guides</a><a href="https://github.com/vigilshield/vigil" target="_blank" rel="noopener">GitHub</a>
+  <a class="btn btn-dark btn-lg" href="/app">Open App</a>
+</div>
+
+<!-- ================= HERO ================= -->
+<section class="hero" id="top">
+  <div class="wrap">
+    <div>
+      <a class="pill" href="#guard"><b>LIVE</b>Robinhood Chain: every send rehearsed before you sign →</a>
+      <h1>Let your bot run <span class="hl">hot</span>.<span class="g">Keep your wallet cold.</span></h1>
+      <p class="lead">One endpoint for every venue on Robinhood Chain. Each swap replayed on a fork, each approval read, each outflow counted, all before a single byte is broadcast.</p>
+      <div class="ctas">
+        <a class="btn btn-acc btn-lg" href="/app">Guard my wallet <span class="arr">→</span></a>
+        <a class="btn btn-soft btn-lg" href="#guard">Play the 30s demo</a>
+      </div>
+      <p class="fine">Your keys stay yours · nothing to install · free while in beta</p>
+    </div>
+    <div class="hero-art" id="heroArt">
+      <svg id="isoHero"></svg>
+      <div class="toast hide" id="tOk" style="left:62%;top:12%"><i></i>Dry run passed<small>swap 1.5 ETH → USDG · 0.4s</small></div>
+      <div class="toast bad hide" id="tBad" style="left:8%;top:62%"><i></i>Drain stopped<small>approve(MAX) · kept $0</small></div>
+      <div class="hero-ctl">
+        <button class="btn btn-dark btn-sm" id="hSwap"><i data-ic="zap" data-s="15"></i>Run a swap</button>
+        <button class="btn btn-red btn-sm" id="hDrain"><i data-ic="shield" data-s="15"></i>Try a drain</button>
+        <div class="ct"><span>passed<b id="cPass">0</b></span><span>blocked<b id="cBlock">0</b></span><span class="s">kept<b id="cKept">$0</b></span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= VENUES ================= -->
+<div class="venues">
+  <p class="cap">Works with the venues and tools your agent already touches</p>
+  <div class="mq" id="mq1"></div>
+  <div class="mq rev" id="mq2" style="margin-top:8px"></div>
+</div>
+
+<!-- ================= TOKEN ================= -->
+<section class="token" id="token">
+  <div class="wrap">
+    <div class="tk fade">
+      <div>
+        <span class="label"><span class="dot"></span>Official contract</span>
+        <h2 class="tkh"><img src="img/logo-512.png" alt="" />$VIGIL</h2>
+        <div class="ca"><span id="caText">Not deployed yet. The address appears here at launch.</span><button id="caCopy" disabled><i data-ic="copy" data-s="13"></i>Copy</button></div>
+        <p class="note"><i data-ic="info" data-s="15"></i>The contract is only ever posted on this page and on our X account. Nobody from the team will DM you first. Tokens are volatile; nothing here is financial advice.</p>
+      </div>
+      <div class="side">
+        <a class="soon" id="caExplorer" href="#">Explorer <i data-ic="ext" data-s="13"></i></a>
+        <a href="https://github.com/vigilshield/vigil" target="_blank" rel="noopener"><i data-ic="gh" data-s="13"></i>Source on GitHub</a>
+        <a class="soon" href="#"><i data-ic="x" data-s="13"></i>X account (soon)</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= STATS ================= -->
+<section class="sec tight">
+  <div class="wrap stats">
+    <div class="stat fade"><span class="label">Keys we touch</span><div class="n" data-count="0">0</div><p>We never see a private key. You sign; we only read drafts and signed bytes.</p></div>
+    <div class="stat fade"><span class="label">Checks on every send</span><div class="n"><b data-count="6">0</b><span>+</span></div><p>Fork simulation, approval scope, spender kind, contract history, your limits and your lists.</p></div>
+    <div class="stat fade"><span class="label">Median verdict</span><div class="n">&lt;<b data-count="1">0</b><span>s</span></div><p>One simulation at the head block, with contract lookups cached.</p></div>
+    <div class="stat fade"><span class="label">Ways to plug in</span><div class="n" data-count="3">0</div><p>An MCP server for Claude and Cursor, an RPC URL swap, or plain REST.</p></div>
+  </div>
+</section>
+
+<!-- ================= SCAN ================= -->
+<section class="sec" id="scan" style="padding-top:60px">
+  <div class="wrap">
+    <div class="head center">
+      <span class="eyebrow">Free approval scan</span>
+      <h2 class="h2 reveal">Who can still move <span class="g">your tokens today?</span></h2>
+      <p>Approvals never expire on their own. Drop any Robinhood Chain address below to list every allowance it still grants. Read-only: nothing to connect, nothing to sign.</p>
+    </div>
+    <div class="ck">
+      <form class="ckf" id="ckForm">
+        <i data-ic="search" data-s="18"></i>
+        <input id="ckAddr" placeholder="0x… any address" spellcheck="false" autocomplete="off" />
+        <button class="btn" type="submit"><i data-ic="shield" data-s="15"></i>Scan</button>
+      </form>
+      <div id="ckOut"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= LIVE GUARD ================= -->
+<section class="sec alt" id="guard">
+  <div class="wrap">
+    <div class="head">
+      <div><span class="eyebrow">Live guard</span><h2 class="h2 reveal">Every send gets a rehearsal, <span class="g">before real money moves</span></h2></div>
+      <p>Choose a scenario in the panel. Vigil forks Robinhood Chain at the head block, runs the transaction there, and shows you what would really happen. Then you make the call.</p>
+    </div>
+    <div class="frame fade">
+      <div class="fw">
+        <div class="pf" id="pf">
+          <div class="top"><span class="label">Dry run</span><span class="live"><span class="dot live"></span>LIVE</span></div>
+          <div class="seg" id="pfSeg"><button class="on" data-k="ok"><i></i>Clean swap</button><button data-k="bad"><i class="r"></i>Drain attempt</button></div>
+          <div class="intent"><div><span class="label">Agent wants to</span><b id="pfWant">Swap 1.5 ETH → USDG</b></div><div><span class="label">Sim</span><div class="ms" id="pfMs">41ms</div></div></div>
+          <div class="sub" id="pfSub">router 0x7a2…c19 · contract · 412 days old</div>
+          <div class="diff"><div class="dh"><span class="label">State diff</span><span class="label">fork @ head</span></div><div id="pfDiff"></div></div>
+          <div id="pfKv"></div>
+          <div class="verdict" id="pfVerdict"><i></i><div><b id="pfVt">DRY RUN PASSED</b><span id="pfVs">Outcome matches the intent. Safe to sign.</span></div></div>
+          <div class="acts"><button class="btn btn-soft"><i data-ic="x2" data-s="14"></i>Reject</button><button class="btn btn-dark" id="pfApprove"><i data-ic="check" data-s="14"></i>Approve</button></div>
+        </div>
+        <div class="fw-art"><svg id="isoGuard"></svg><div class="toast" id="gToast"><i></i><span id="gtT">Dry run passed</span><small id="gtS">slippage 0.2% · gas $0.04</small></div></div>
+      </div>
+    </div>
+    <div class="feats">
+      <div class="feat fade"><span class="label">Balance diff</span><h4>What leaves, exactly</h4><p>Every token in and out of the wallet, computed on a fork of the live chain.</p></div>
+      <div class="feat fade"><span class="label">Approvals</span><h4>Exact or nothing</h4><p>Unlimited allowances stop unless the spender is on your allowlist.</p></div>
+      <div class="feat fade"><span class="label">Counterparty</span><h4>Who's on the other side</h4><p>Plain wallets as spenders are refused; freshly deployed contracts wait for you.</p></div>
+      <div class="feat fade"><span class="label">Spending</span><h4>Limits you own</h4><p>A per-send ceiling, a review line, and a daily cap on ETH leaving the wallet.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= RISK LAB ================= -->
+<section class="sec" id="lab">
+  <div class="wrap">
+    <div class="head">
+      <div><span class="eyebrow">Stress test</span><h2 class="h2 reveal">Break a trade yourself. <span class="g">Watch the score move</span></h2></div>
+      <p>Move the sliders or load a preset. This is a simplified model of how Vigil weighs a send. Sell-tax checks are on the roadmap; everything else runs in the engine today.</p>
+    </div>
+    <div class="lab fade">
+      <div class="l">
+        <div class="presets" id="presets"><button class="on" data-p="blue">Blue-chip swap</button><button data-p="meme">Fresh launch</button><button data-p="drain">Drainer</button></div>
+        <div class="reset"><button id="labReset"><i data-ic="reset" data-s="13"></i>Reset</button></div>
+        <div class="sl"><div class="t">Trade size<b id="vSize"></b></div><input type="range" id="rSize" min="0" max="100" /></div>
+        <div class="sl"><div class="t">Max slippage<b id="vSlip"></b></div><input type="range" id="rSlip" min="0" max="100" /></div>
+        <div class="sl"><div class="t">Contract age<b id="vAge"></b></div><input type="range" id="rAge" min="0" max="100" /></div>
+        <div class="sl"><div class="t">Token sell tax <span class="g" style="font-weight:400">(soon)</span><b id="vTax"></b></div><input type="range" id="rTax" min="0" max="100" /></div>
+        <div class="tgls"><div class="tgl" data-t="unl">Unlimited approval<span class="sw"></span></div><div class="tgl" data-t="ver">Verified source<span class="sw"></span></div></div>
+      </div>
+      <div class="r">
+        <div style="display:flex;justify-content:space-between"><span class="label">Risk score</span><span class="label">0 · 25 · 60 · 100</span></div>
+        <div class="gauge"><svg viewBox="0 0 300 170"><path d="M30 150 A120 120 0 0 1 270 150" fill="none" stroke="#2b1d19" stroke-width="16" stroke-linecap="round"/><path id="gArc" d="M30 150 A120 120 0 0 1 270 150" fill="none" stroke="#ff5a1f" stroke-width="16" stroke-linecap="round" stroke-dasharray="377" stroke-dashoffset="377" style="transition:stroke-dashoffset .5s,stroke .3s"/><g id="gTicks"></g><circle id="gKnob" cx="30" cy="150" r="11" fill="#fbf3ee" stroke="#0a0706" stroke-width="3" style="transition:all .5s"/></svg><div class="v" id="gVal">0</div></div>
+        <div class="gauge-st"><span class="badge b-acc" id="gBadge">Auto-approved</span><p id="gText">Inside your rules. Signed and sent in one block.</p></div>
+        <div class="finds"><div class="fh label" id="fCount">Findings · 0</div><div id="fList"></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= ANATOMY ================= -->
+<section class="sec" id="anatomy" style="padding-top:40px">
+  <div class="wrap">
+    <div class="head center">
+      <span class="eyebrow">Inside a check</span>
+      <h2 class="h2 reveal">One verdict, <span class="g">five steps</span></h2>
+      <p>All five finish in well under a second. Pick a transaction and follow it through. The traces are modeled on real checks the engine runs.</p>
+    </div>
+    <div class="tabs" id="anTabs"><button class="on" data-k="unl">Unlimited approval</button><button data-k="exact">Exact approval</button><button data-k="send">Send 3 ETH</button><button class="rp" id="anReplay"><i data-ic="play" data-s="12"></i>Replay</button></div>
+    <div class="an fade">
+      <div class="ah"><span id="anCall">approve(0x4b1e…9d0c, MAX) on WETH</span><span class="badge" id="anBadge">checking…</span></div>
+      <div class="steps" id="anSteps"><i class="bar2" id="anBar"></i></div>
+      <div class="term" id="anTerm"></div>
+      <p class="hint">Hover a step to read its output again.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= THREATS ================= -->
+<section class="sec alt" id="threats">
+  <div class="wrap">
+    <div class="head">
+      <div><span class="eyebrow">Trap catalogue</span><h2 class="h2 reveal">Every trap we stop, <span class="g">spelled out</span></h2></div>
+      <p>12 of these patterns are enforced today. Open one to see how it looks from your wallet and what Vigil does when your agent tries it.</p>
+    </div>
+    <div class="flt" id="thFlt"></div>
+    <div class="thr" id="thList"></div>
+    <div class="more"><button class="btn btn-soft" id="thMore">Show all 14 patterns <span>+</span></button></div>
+  </div>
+</section>
+
+<!-- ================= WHY ================= -->
+<section class="sec" id="why">
+  <div class="wrap">
+    <div class="head">
+      <div><span class="eyebrow">Why Vigil</span><h2 class="h2 reveal">Throttle for the bot, <span class="g">brakes for the wallet</span></h2></div>
+      <p>Routing, limits and a running audit trail behind one endpoint. Here is what you can stop watching on Robinhood Chain.</p>
+    </div>
+    <div class="bento">
+      <div class="bx fade">
+        <div class="vis"><span class="cap2">click a node · routed <b id="routed">0</b></span><svg id="isoWhy" style="width:100%;height:100%"></svg></div>
+        <span class="label2">Connect</span><h3>One endpoint. Every venue.</h3>
+        <p>Drop the pile of SDKs and open tabs. Your agent reaches every major pool and book on Robinhood Chain through one URL, with tools loaded only when it needs them.</p>
+        <div class="chips"><span class="tag"><i></i>18+ venues</span><span class="tag"><i class="k"></i>On-demand tools</span></div>
+      </div>
+      <div class="bx fade">
+        <div class="vis" style="display:flex;align-items:center">
+          <div class="rules" style="width:100%">
+            <div class="rh"><span class="label">Guard rules</span><span class="acc" id="rulesOn">4 ACTIVE</span></div>
+            <div class="rl" data-r="1">Block unlimited approvals<span class="tg on">ON<span class="sw on"></span></span></div>
+            <div class="rl" data-r="1">Hold young contracts<span class="tg on">ON<span class="sw on"></span></span></div>
+            <div class="rl" data-r="1">Allowlist-only mode<span class="tg">OFF<span class="sw"></span></span></div>
+            <div class="rs2"><div class="t">Max per send<b id="vMax">2.0 ETH</b></div><input type="range" id="rMax" min="1" max="100" value="20" /></div>
+            <div class="rs2"><div class="t">Daily cap<b id="vCap">5.0 ETH</b></div><input type="range" id="rCap" min="1" max="100" value="25" /></div>
+          </div>
+        </div>
+        <span class="label2">Control</span><h3>A brake you hold.</h3>
+        <p>The agent proposes; you decide. Daily caps, an allowlist for contracts you trust, and one-tap release for anything held.</p>
+        <div class="chips"><span class="tag"><i></i>Daily caps</span><span class="tag"><i class="k"></i>One-tap release</span></div>
+      </div>
+      <div class="bx wide fade">
+        <div>
+          <span class="label2" style="margin-top:0">Transparency</span><h3 style="font-size:30px">Every cost and every catch, on the record.</h3>
+          <p>Gas per call, checks per day, and every trap Vigil stopped, in a log you can filter and export.</p>
+          <div class="chips"><span class="tag"><i></i>Gas per call</span><span class="tag"><i class="r"></i>Every block logged</span><span class="tag"><i class="k"></i>CSV export</span></div>
+        </div>
+        <div class="week">
+          <div class="wh"><span class="label">This week</span><span class="label" id="wDay" style="color:var(--fg)">SUN</span></div>
+          <div class="wk"><div><span class="label"><i></i>Gas saved</span><b id="wGas">$7.10</b></div><div><span class="label"><i class="r"></i>Risks blocked</span><b id="wRisk">6</b></div></div>
+          <div class="chart" id="wChart"></div>
+          <div class="wlog" id="wLog"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= USE CASES ================= -->
+<section class="sec" id="who" style="padding-top:40px">
+  <div class="wrap">
+    <div class="head center"><span class="eyebrow">Who it's for</span><h2 class="h2 reveal">One guard, <span class="g">three doors in</span></h2></div>
+    <div class="utabs" id="uTabs"><button class="on" data-k="0"><i data-ic="chart" data-s="15"></i><span>Traders</span></button><button data-k="1"><i data-ic="bot" data-s="15"></i><span>Bot builders</span></button><button data-k="2"><i data-ic="spark" data-s="15"></i><span>Agent developers</span></button></div>
+    <div class="uc fade">
+      <div><h3 id="uT"></h3><p id="uP"></p><ul id="uL"></ul><a class="btn btn-dark" id="uC" href="#scan"></a></div>
+      <div class="chat"><div class="chd"><i></i><i></i><i></i><span id="uS"></span></div><div id="uChat"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= AUDIT ================= -->
+<section class="sec alt" id="activity">
+  <div class="wrap">
+    <div class="head">
+      <div><span class="eyebrow">Activity</span><h2 class="h2 reveal">Every verdict, <span class="g">logged as it lands</span></h2></div>
+      <p>This is the dashboard view. Open a row to see the simulated balance change and why Vigil passed it, held it or stopped it.</p>
+    </div>
+    <div class="au fade">
+      <div class="auh">
+        <div class="seg" id="auF"><button class="on" data-f="all">All</button><button data-f="p">Passed</button><button data-f="b">Blocked</button><button data-f="n">Needs you</button></div>
+        <div class="cnt"><span>passed <b id="auP">0</b></span><span class="r">blocked <b id="auB">0</b></span><button class="pause" id="auPause"><i data-ic="pause" data-s="12"></i>Pause<i></i></button></div>
+      </div>
+      <div class="ath"><span>Time</span><span>Agent</span><span>Action</span><span>Status</span><span style="text-align:right">Gas</span><span style="text-align:right">Sim</span><span></span></div>
+      <div class="atbl" id="auT"></div>
+    </div>
+    <p class="below">Preview data, generated in your browser</p>
+  </div>
+</section>
+
+<!-- ================= CHAIN ================= -->
+<section class="sec" id="chain">
+  <div class="wrap">
+    <div class="head">
+      <div><span class="eyebrow">Live chain</span><h2 class="h2 reveal">Robinhood Chain, <span class="g">this second</span></h2></div>
+      <p>No mockup. These figures stream from the same RPC Vigil simulates against. Every check starts from the newest block shown here.</p>
+    </div>
+    <div class="ch fade">
+      <div class="big">
+        <span class="label"><span class="dot live"></span><span id="chSt">Connecting · chain 4663</span></span>
+        <span class="label" style="margin-top:22px">Latest block</span>
+        <div class="bn" id="chBn">#…</div>
+        <div class="blocks" id="chBars"></div>
+        <div class="bft"><span id="chFt">loading…</span><span>tx per block</span></div>
+      </div>
+      <div class="grid4">
+        <div class="m4"><span class="label">Transactions</span><b id="chTx">…</b><small>in this block</small></div>
+        <div class="m4"><span class="label">Base fee</span><b id="chFee">…</b><small>gwei (latest)</small></div>
+        <div class="m4"><span class="label">Block pace</span><b id="chPace">…</b><small>blocks / second</small></div>
+        <div class="m4"><span class="label">Gas used</span><b id="chGas">…</b><small>in this block</small></div>
+        <div class="why"><span class="label">Why it matters</span>Blocks land faster than you can read a wallet popup. Vigil simulates at the head, so what you approve is what the chain would do right now.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= HOW ================= -->
+<section class="sec how" id="how" style="padding-top:40px">
+  <div class="wrap">
+    <div class="head center"><span class="eyebrow">How it works</span><h2 class="h2 reveal">One checkpoint <span class="g">on every trade</span></h2><p>Connect your agent once. From then on, every action is simulated, checked against your rules, and only then handed to you to sign.</p></div>
+    <div class="frame fade"><svg id="isoHow"></svg></div>
+    <div class="hsteps" id="hSteps"><button class="on" data-k="0"><em>1</em>Connect</button><button data-k="1"><em>2</em>Rehearse</button><button data-k="2"><em>3</em>Release</button></div>
+    <div class="hcap"><h4 id="hT"></h4><p id="hP"></p></div>
+  </div>
+</section>
+
+<!-- ================= SECURITY ================= -->
+<section class="sec alt" id="security">
+  <div class="wrap secg">
+    <div>
+      <span class="eyebrow">Security</span>
+      <h2 class="h2 reveal">Safe by default, <span class="g">not by setting</span></h2>
+      <p>A funded agent needs guard rails from the very first call. These are on for every account, free tier included.</p>
+      <div class="sitems">
+        <div class="si fade"><span class="ic"><i data-ic="ban" data-s="15"></i></span><div><h5>Unlimited approvals stopped</h5><p>MAX allowances are blocked by default. You approve only what the trade needs.</p></div></div>
+        <div class="si fade"><span class="ic a"><i data-ic="shield" data-s="15"></i></span><div><h5>Wallet spenders refused</h5><p>Approving a plain wallet instead of a contract is how drainers collect. Those never pass.</p></div></div>
+        <div class="si fade"><span class="ic a"><i data-ic="gauge" data-s="15"></i></span><div><h5>Reverts caught</h5><p>Anything that fails in simulation is stopped, so you never pay gas for nothing.</p></div></div>
+        <div class="si fade"><span class="ic a"><i data-ic="wallet" data-s="15"></i></span><div><h5>Hard spending caps</h5><p>Per-send and daily limits your agent cannot raise. Only you can, from the dashboard.</p></div></div>
+        <div class="si fade"><span class="ic a"><i data-ic="clock" data-s="15"></i></span><div><h5>Young-contract holds</h5><p>Spenders deployed hours ago, or without published source, get a second look first.</p></div></div>
+        <div class="si fade"><span class="ic a"><i data-ic="key" data-s="15"></i></span><div><h5>No keys, ever</h5><p>Vigil simulates and relays. Signing stays in your wallet. No one here will ask for a seed phrase.</p></div></div>
+      </div>
+      <div class="slinks"><a class="btn btn-soft btn-sm" href="security.html">Read the threat model</a><a class="tx" href="#scan">Scan your approvals →</a></div>
+    </div>
+    <div class="secart fade"><span class="cap2 mono" style="font-size:12px;color:var(--body)">click a red contract · blocked <b id="secN" class="red" style="font-weight:500">0</b></span><svg id="isoSec" style="width:100%"></svg></div>
+  </div>
+</section>
+
+<!-- ================= COMPARE ================= -->
+<section class="sec" id="compare">
+  <div class="wrap">
+    <div class="head">
+      <div><span class="eyebrow">Compare</span><h2 class="h2 reveal">Same bot, <span class="g">two outcomes</span></h2></div>
+      <p>What changes when your agent sends through Vigil instead of signing straight to the chain.</p>
+    </div>
+    <div class="cmp fade" id="cmp">
+      <div class="cr hd"><div></div><div><img src="img/logo-256.png" alt="" />Vigil</div><div class="label">Without Vigil</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= INTEGRATE ================= -->
+<section class="sec" id="integrate" style="padding-top:20px">
+  <div class="wrap ig">
+    <div>
+      <span class="eyebrow">Integrate</span>
+      <h2 class="h2 reveal">Plugs into <span class="g">what you run now</span></h2>
+      <p>MCP for agents, a JSON-RPC URL for bots, REST for everything else. One key, one rule set, one log.</p>
+      <div class="itiles"><div><span class="label">MCP</span><b>7 tools</b></div><div><span class="label">RPC</span><b>drop-in</b></div><div><span class="label">REST</span><b>3 routes</b></div></div>
+    </div>
+    <div class="code fade">
+      <div class="ctabs" id="cTabs"></div>
+      <div class="cbar"><span class="label" id="cLang">shell</span><button id="cCopy"><i data-ic="copy" data-s="13"></i>Copy</button></div>
+      <pre id="cPre"></pre>
+      <div class="cfoot" id="cFoot"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= ROADMAP ================= -->
+<section class="sec alt" id="roadmap">
+  <div class="wrap">
+    <div class="rmh">
+      <div><span class="eyebrow">Roadmap</span><h2 class="h2 reveal">Shipping now, <span class="g">shipping next</span></h2></div>
+      <div class="prog"><div class="t"><span class="label">Shipped</span><b>6 / 14</b></div><div class="tr"><i id="rmBar"></i></div></div>
+    </div>
+    <div class="rm">
+      <div class="rmc fade"><div class="rch"><span><i></i>Live now</span><small>6</small></div>
+        <div class="ri"><b>Fork simulation</b><p>eth_simulateV1 at the head block, with balance changes and approval events.</p></div>
+        <div class="ri"><b>Approval guards</b><p>Unlimited, operator-wide and wallet-spender approvals blocked by default.</p></div>
+        <div class="ri"><b>Spending limits</b><p>A per-send hold line and a rolling 24-hour cap, in ETH, that only you can raise.</p></div>
+        <div class="ri"><b>Contract age</b><p>Freshly deployed targets wait for your tap.</p></div>
+        <div class="ri"><b>MCP, RPC proxy and REST</b><p>One key, the same rules for every way an agent connects.</p></div>
+        <div class="ri"><b>Approval scan</b><p>Every open allowance a wallet has granted, with a guide to revoking it.</p></div>
+      </div>
+      <div class="rmc n fade"><div class="rch"><span><i class="a"></i>Next</span><small>5</small></div>
+        <div class="ri"><b>Contract reputation</b><p>Published source and community scam flags.</p></div>
+        <div class="ri"><b>Honeypot check</b><p>Simulate a sell right after each buy and flag punishing taxes.</p></div>
+        <div class="ri"><b>Dollar limits</b><p>Caps in USD from a price feed, covering tokens as well as ETH.</p></div>
+        <div class="ri"><b>Push alerts</b><p>Telegram and email pings when a send is waiting on you.</p></div>
+        <div class="ri"><b>Permit decoding</b><p>Read and judge off-chain Permit and Permit2 signatures.</p></div>
+      </div>
+      <div class="rmc n fade"><div class="rch"><span><i class="m"></i>Later</span><small>3</small></div>
+        <div class="ri"><b>Shared wallets</b><p>Several approvers, roles, and one audit trail for a team.</p></div>
+        <div class="ri"><b>Custom policies</b><p>Per-venue rules: allowed routers, max price impact, token lists.</p></div>
+        <div class="ri"><b>External audit</b><p>An independent security review before anyone calls this a vault.</p></div>
+      </div>
+    </div>
+    <p class="rmnote">The order of "Next" follows what users ask for most.</p>
+  </div>
+</section>
+
+<!-- ================= LEARN ================= -->
+<section class="sec" id="learn">
+  <div class="wrap">
+    <div class="head"><div><span class="eyebrow">Guides</span><h2 class="h2 reveal">Ten minutes <span class="g">that keep a wallet</span></h2></div><a class="allg" href="learn.html">All guides <i data-ic="ext" data-s="13"></i></a></div>
+    <div class="lg">
+      <a class="lc fade" href="learn.html#approvals"><div class="lt"><span class="ic"><i data-ic="key" data-s="16"></i></span><span class="label">3 min</span></div><h4>Approvals, explained</h4><p>Why an approval outlives the trade that needed it, and why unlimited ones are a drainer's favourite.</p><span class="rd">Read guide <i data-ic="ext" data-s="12"></i></span></a>
+      <a class="lc fade" href="learn.html#drainers"><div class="lt"><span class="ic"><i data-ic="scan" data-s="16"></i></span><span class="label">4 min</span></div><h4>Anatomy of a drainer</h4><p>Most drains break nothing. They get you, or your bot, to sign one ordinary-looking transaction.</p><span class="rd">Read guide <i data-ic="ext" data-s="12"></i></span></a>
+      <a class="lc fade" href="learn.html#revoke"><div class="lt"><span class="ic"><i data-ic="book" data-s="16"></i></span><span class="label">2 min</span></div><h4>Clean up old approvals</h4><p>Find what is still open, keep what you use, and close the rest one click at a time.</p><span class="rd">Read guide <i data-ic="ext" data-s="12"></i></span></a>
+      <a class="lc fade" href="learn.html#agents"><div class="lt"><span class="ic"><i data-ic="bot" data-s="16"></i></span><span class="label">5 min</span></div><h4>Running an agent safely</h4><p>A wallet of its own, hard limits, an allowlist, and a guard on every send.</p><span class="rd">Read guide <i data-ic="ext" data-s="12"></i></span></a>
+    </div>
+  </div>
+</section>
+
+<!-- ================= FAQ ================= -->
+<section class="sec" id="faq" style="padding-top:20px">
+  <div class="wrap faq">
+    <div><span class="eyebrow">FAQ</span><h2 class="h2 reveal">What traders <span class="g">ask us first</span></h2><p>Still unsure? Scroll up to the stress test and try to drain yourself. It is all simulated; nothing gets signed.</p></div>
+    <div class="qa" id="qa"></div>
+  </div>
+</section>
+
+<!-- ================= LAUNCH ================= -->
+<section class="launch" id="launch">
+  <div class="wrap">
+    <h2 class="reveal">Quit hoping the bot behaves. <span class="g" style="display:block">Know before you sign.</span></h2>
+    <div class="lsteps">
+      <div class="ls fade"><span class="cube"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M12 2l9 5-9 5-9-5z" fill="#ff6a2b"/><path d="M3 7l9 5v10l-9-5z" fill="#e8501a"/><path d="M21 7l-9 5v10l9-5z" fill="#b93a10"/></svg></span><h5>Sign in with your wallet</h5><p>One signature. No gas, no email, no custody.</p></div>
+      <div class="ls fade"><span class="cube"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M12 2l9 5-9 5-9-5z" fill="#3a1a12"/><path d="M3 7l9 5v10l-9-5z" fill="#1f0d08"/><path d="M21 7l-9 5v10l9-5z" fill="#0d0807"/></svg></span><h5>Mint an agent key</h5><p>Paste one line into Claude, Cursor, or your bot's RPC URL.</p></div>
+      <div class="ls fade"><span class="cube"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M12 2l9 5-9 5-9-5z" fill="#f3ebdc"/><path d="M3 7l9 5v10l-9-5z" fill="#e3d7c0"/><path d="M21 7l-9 5v10l9-5z" fill="#d3c5aa"/></svg></span><h5>Trade with a brake</h5><p>Every send is rehearsed. Risky ones wait for your tap.</p></div>
+    </div>
+    <div class="ctas"><a class="btn btn-acc btn-lg" href="/app">Open the app <span class="arr">→</span></a><a class="btn btn-soft btn-lg" href="#guard">Try the guard</a></div>
+    <p class="fine">Live on Robinhood Chain · free · non-custodial</p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="ft">
+      <div><a class="brand" href="/"><img src="img/logo-256.png" alt="" />vigil</a><p>A pre-sign guard between your AI agent and Robinhood Chain. Every trade rehearsed before you sign.</p></div>
+      <div><h6>PRODUCT</h6><ul><li><a href="/app">Open app</a></li><li><a href="#scan">Approval scan</a></li><li><a href="#guard">Live guard</a></li><li><a href="#roadmap">Roadmap</a></li></ul></div>
+      <div><h6>DEVELOPERS</h6><ul><li><a href="docs.html">Docs</a></li><li><a href="docs.html#mcp">MCP quickstart</a></li><li><a href="docs.html#rpc">RPC proxy</a></li><li><a href="docs.html#rest">REST API</a></li></ul></div>
+      <div><h6>RESOURCES</h6><ul><li><a href="https://github.com/vigilshield/vigil" target="_blank" rel="noopener">GitHub</a></li><li><a href="learn.html">Guides</a></li><li><a href="security.html">Security</a></li><li><a href="terms.html">Terms</a></li><li><a href="privacy.html">Privacy</a></li></ul></div>
+    </div>
+    <div class="fb"><span>© 2026 Vigil · <a href="https://vigilshield.xyz/">vigilshield.xyz</a> · Not affiliated with Robinhood Markets, Inc.</span><span>Simulation lowers risk; it cannot remove it.</span></div>
+  </div>
+</footer>
+
+<script src="iso.js?v=14"></script>
+<script src="vigil.js?v=14"></script>
+</body>
+</html>

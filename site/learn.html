@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Guides · Vigil</title>
+<meta name="description" content="Agent wallets, token approvals, how drainers work, and how to revoke an approval." />
+<meta name="theme-color" content="#0a0706" />
+<meta property="og:title" content="Guides · Vigil" />
+<meta property="og:description" content="Agent wallets, token approvals, how drainers work, and how to revoke an approval." />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://vigilshield.xyz/learn.html" />
+<meta property="og:image" content="https://vigilshield.xyz/img/logo-512.png" />
+<link rel="canonical" href="https://vigilshield.xyz/learn.html" />
+<meta name="twitter:card" content="summary" />
+<link rel="icon" href="img/logo-32.png" type="image/png" sizes="32x32" />
+<link rel="apple-touch-icon" href="img/logo-180.png" />
+<link rel="preload" href="fonts/Inter-700.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="stylesheet" href="fonts.css?v=14" />
+<link rel="stylesheet" href="vigil.css?v=14" />
+<link rel="stylesheet" href="page.css?v=14" />
+</head>
+<body>
+<header class="nav stuck" id="nav">
+  <div class="wrap">
+    <a class="brand" href="/"><img src="img/logo-256.png" alt="" />vigil</a>
+    <nav class="nav-links"><a href="/#how">How It Works</a><a href="/#scan">Approval Scan</a><a href="docs.html">Docs</a><a href="learn.html" class="on">Guides</a></nav>
+    <div class="nav-cta">
+      <a class="btn btn-soft btn-sm gh" href="https://github.com/vigilshield/vigil" target="_blank" rel="noopener" aria-label="Vigil on GitHub"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.11.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.34-1.29-1.7-1.29-1.7-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.7 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.68.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg></a>
+      <a class="btn btn-soft btn-sm" href="docs.html#quickstart"><span class="mono" style="font-size:12px">&gt;_</span> Get the endpoint</a>
+      <a class="btn btn-acc btn-sm" href="/app">Open App</a>
+    </div>
+    <button class="burger" id="burger" aria-label="Menu"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  </div>
+</header>
+<div class="mnav" id="mnav">
+  <a href="/#how">How it works</a><a href="/#scan">Approval scan</a><a href="docs.html">Docs</a><a href="learn.html">Guides</a><a href="https://github.com/vigilshield/vigil" target="_blank" rel="noopener">GitHub</a>
+  <a class="btn btn-dark btn-lg" href="/app">Open App</a>
+</div>
+<section class="ph"><div class="wrap"><span class="eyebrow">Guides</span><h1>Know what you <span class="g">are signing</span></h1><p>Short guides on the risks behind AI trading agents and onchain approvals, and how to close them.</p></div></section>
+<div class="wrap doc"><aside class="toc"><h6>GUIDES</h6><a href="#agents">Agent wallets</a><a href="#approvals">Approvals</a><a href="#drainers">Drainers</a><a href="#revoke">Revoking</a></aside><article class="prose">
+<section id="agents"><h2>Giving an AI agent a wallet, safely</h2>
+<p>An agent that can trade needs a key that can sign. That key is the whole risk: a prompt injection in a token name, a wrong router address, or a hallucinated amount, and the agent signs it in a millisecond.</p>
+<h3>The setup we recommend</h3>
+<ol>
+<li><strong>Use a separate hot wallet for the agent.</strong> Fund it with what you are willing to lose in a bad day, not your savings.</li>
+<li><strong>Route its sends through Vigil</strong> so every transaction is replayed before it lands.</li>
+<li><strong>Set caps lower than you think.</strong> Start with a per-send cap near your typical trade size and a daily cap a few times that. Raise them when you trust the bot.</li>
+<li><strong>Allowlist the routers you actually use</strong> and leave "block unlimited approvals" on. The agent then can approve exact amounts to known venues, and nothing else.</li>
+<li><strong>Read the held queue.</strong> A held send is a question, not an error.</li>
+</ol>
+</section>
+
+<section id="approvals"><h2>Token approvals, explained</h2>
+<p>Before a contract can move your tokens it needs an <strong>approval</strong>: a line on the token contract that says "this spender may move up to N of my tokens". Swaps, lending and bridges all ask for one.</p>
+<p>Many apps ask for an <strong>unlimited</strong> approval so you never have to approve again. That convenience lasts forever: if the spender is ever exploited, or was malicious from the start, it can take every token of that type you will ever hold, without asking.</p>
+<h3>Good habits</h3>
+<ul>
+<li>Approve exact amounts when you can.</li>
+<li>Never approve a plain wallet address. Real protocols are contracts.</li>
+<li>Check your open approvals now and then with the free <a href="/#scan">approval scan</a>, and revoke the ones you no longer use.</li>
+</ul>
+</section>
+
+<section id="drainers"><h2>How drainers work</h2>
+<p>A drainer rarely steals with a transfer you can see. It asks you, or your agent, to sign something that looks routine:</p>
+<ul>
+<li><strong>An approval to a wallet.</strong> "Approve" to an address that is not a contract. A moment later that address calls <code>transferFrom</code> and empties the token.</li>
+<li><strong>setApprovalForAll</strong> on an NFT collection, handing over every item at once.</li>
+<li><strong>A "claim" or "mint" call</strong> that actually routes your assets to the attacker and gives nothing back.</li>
+<li><strong>A fresh contract</strong> deployed minutes ago, with a name and a front-end copied from a real project.</li>
+</ul>
+<p>Each of these leaves a trace on a fork: an approval event to a non-contract, assets leaving with nothing coming back, or a target with no history. That is exactly what Vigil reads, and why those findings are blocked or held.</p>
+</section>
+
+<section id="revoke"><h2>Revoking an approval</h2>
+<p>Revoking means setting the allowance back to zero. It is an ordinary transaction from the wallet that gave the approval:</p>
+<ol>
+<li>Run the <a href="/#scan">approval scan</a> on your address and note the token and spender.</li>
+<li>On the token contract, call <code>approve(spender, 0)</code>. For NFT collections, call <code>setApprovalForAll(operator, false)</code>.</li>
+<li>Do it from the wallet itself, through a block explorer's write tab or a revoke tool you trust. It costs a little gas.</li>
+</ol>
+<div class="note warn"><b>Watch out for fake revoke sites.</b> A revoke transaction never sends tokens and never asks for a new approval. If a "revoke" page asks for either, close it.</div>
+</section>
+</article></div>
+<footer>
+  <div class="wrap">
+    <div class="ft">
+      <div><a class="brand" href="/"><img src="img/logo-256.png" alt="" />vigil</a><p>A pre-sign guard between your AI agent and Robinhood Chain. Every trade rehearsed before you sign.</p></div>
+      <div><h6>PRODUCT</h6><ul><li><a href="/app">Open app</a></li><li><a href="/#scan">Approval scan</a></li><li><a href="/#guard">Live guard</a></li><li><a href="/#roadmap">Roadmap</a></li></ul></div>
+      <div><h6>DEVELOPERS</h6><ul><li><a href="docs.html">Docs</a></li><li><a href="docs.html#mcp">MCP quickstart</a></li><li><a href="docs.html#rpc">RPC proxy</a></li><li><a href="docs.html#rest">REST API</a></li></ul></div>
+      <div><h6>RESOURCES</h6><ul><li><a href="https://github.com/vigilshield/vigil" target="_blank" rel="noopener">GitHub</a></li><li><a href="learn.html">Guides</a></li><li><a href="security.html">Security</a></li><li><a href="terms.html">Terms</a></li><li><a href="privacy.html">Privacy</a></li></ul></div>
+    </div>
+    <div class="fb"><span>© 2026 Vigil · <a href="https://vigilshield.xyz/">vigilshield.xyz</a> · Not affiliated with Robinhood Markets, Inc.</span><span>Simulation lowers risk; it cannot remove it.</span></div>
+  </div>
+</footer>
+<script src="page.js?v=14"></script>
+</body>
+</html>
