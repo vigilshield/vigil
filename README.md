@@ -1,12 +1,85 @@
+<p align="center"><img src="site/img/og.jpg" alt="Vigil: a dry run for every trade your AI makes" width="100%"></p>
+
+<p align="center">
+  <a href="https://vigilshield.xyz"><img src="https://img.shields.io/badge/site-vigilshield.xyz-FF5A1F?style=flat-square" alt="site"></a>
+  <a href="https://vigilshield.xyz/docs.html"><img src="https://img.shields.io/badge/docs-read-FFC247?style=flat-square" alt="docs"></a>
+  <img src="https://img.shields.io/badge/status-beta-FFC247?style=flat-square" alt="beta">
+  <img src="https://img.shields.io/badge/chain-Robinhood%20Chain%204663-1a1210?style=flat-square" alt="Robinhood Chain">
+  <img src="https://img.shields.io/badge/dependencies-0-1a1210?style=flat-square" alt="zero dependencies">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-1a1210?style=flat-square" alt="MIT"></a>
+</p>
+
 # Vigil
 
-A pre-sign guard between an AI agent and Robinhood Chain (chain 4663): every send rehearsed on a fork before it is signed.
+A pre-sign firewall between an AI agent and Robinhood Chain (chain 4663). Every send the agent makes is
+replayed on a fork of the live chain first, then **allowed**, **held for you**, or **blocked**, with the reason in plain words.
 
-Live: https://vigilshield.xyz
+- **Live:** https://vigilshield.xyz · **App:** https://vigilshield.xyz/app · **Docs:** https://vigilshield.xyz/docs.html
+- **Status:** beta, free while in beta. Site, approval scan and firewall v1 are running: fork simulation (`eth_simulateV1`),
+  verdicts, owner rules, held sends (24 h), activity log, MCP server, RPC proxy and REST API, and the app
+  (sign in with a wallet signature, agent keys, rules, held queue).
 
-Status: beta. Site, approval scan, and the firewall v1: fork simulation (`eth_simulateV1`), verdicts
-(allow / review / block), owner rules, held sends, activity log, MCP server, RPC proxy and REST API,
-plus the app (sign in with a wallet signature, agent keys, rules, held queue). Docs: https://vigilshield.xyz/docs.html
+<p align="center"><img src=".github/media/home.jpg" alt="Vigil homepage" width="49%"> <img src=".github/media/guard.jpg" alt="Dry run panel" width="49%"></p>
+
+## What it stops today
+
+| Finding | Verdict |
+|---|---|
+| Approval to a plain wallet (the usual drainer pattern) | block |
+| Unlimited (`MAX`) approval | block (default rule; can be relaxed to a hold) |
+| Send that reverts on the fork | block, before gas is spent |
+| Send that would break your daily ETH cap | block |
+| Send over your per-send ETH cap | held for your tap |
+| Assets routed to a plain wallet through a contract call | held for your tap |
+| Assets leave and nothing comes back | held for your tap |
+| Target contract younger than your hold window (24 h default) | held for your tap |
+| Target not on your allowlist (allowlist-only mode) | held for your tap |
+
+Roadmap, not live yet: explorer and community scam flags, source verification, honeypot / sell-tax checks, caps in USD or tokens.
+
+## Connect an agent
+
+Create a key in the [app](https://vigilshield.xyz/app), then pick one of three doors. All share the same key and rules.
+
+**MCP** (Claude Code, Claude Desktop, Cursor and other MCP clients), with tools `simulate_tx`, `submit_signed_tx`,
+`check_approvals`, `risk_score`, `explain_verdict`, `get_rules`, `get_activity`:
+
+```sh
+claude mcp add --transport http vigil https://vigilshield.xyz/api/mcp \
+  --header "Authorization: Bearer vgl_YOUR_KEY"
+```
+
+**RPC proxy**: swap the agent's RPC URL. Allowed sends are broadcast, held ones wait for you, blocked ones return error `-32003`.
+
+```js
+const wallet = createWalletClient({
+  account,
+  chain: robinhoodChain, // id 4663
+  transport: http("https://vigilshield.xyz/api/rpc/vgl_YOUR_KEY"),
+});
+```
+
+**REST**: ask before signing.
+
+```sh
+curl -X POST https://vigilshield.xyz/api/v1/check \
+  -H "Authorization: Bearer vgl_YOUR_KEY" -H "content-type: application/json" \
+  -d '{"from":"0xYourAgent","to":"0xRouter","value_eth":"0.01","data":"0x..."}'
+```
+
+```json
+{ "verdict": "review", "risk": 25,
+  "reasons": [{ "level": "review", "text": "1.5 ETH is over your 1 ETH per-send cap." }],
+  "diff": [{ "dir": "out", "symbol": "ETH", "amount": "1.5" }],
+  "simulated": { "status": "success", "gasUsed": 21000 } }
+```
+
+Vigil never asks for a private key or seed phrase. Agents keep signing their own transactions.
+
+## Security
+
+Found a hole? Please report it privately through
+[GitHub security advisories](https://github.com/vigilshield/vigil/security/advisories/new), not in a public issue.
 
 ## Run locally
 

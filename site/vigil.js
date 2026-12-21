@@ -564,7 +564,7 @@
   ss.finish(8);
 
   /* ---------------- compare ---------------- */
-  const CMP = [["Before you sign", "A fork simulation with a plain-words diff", "Blind signing of raw hex"], ["Speed", "One endpoint, sub-second checks", "A dozen SDKs and slow bots"], ["Failed calls", "Reverts caught before gas is spent", "Gas burned on sends that fail"], ["Approvals", "Exact amounts, MAX blocked", "Unlimited approvals by default"], ["Spending", "Daily caps the agent cannot lift", "Whatever the bot decides"], ["Audit trail", "A live dashboard of every verdict", "Nothing written down"], ["When it goes wrong", "It dies before it reaches the chain", "You find out on the explorer"]];
+  const CMP = [["Before you sign", "A fork simulation with a plain-words diff", "Blind signing of raw hex"], ["Speed", "One endpoint, a verdict in seconds", "A dozen SDKs and slow bots"], ["Failed calls", "Reverts caught before gas is spent", "Gas burned on sends that fail"], ["Approvals", "Exact amounts, MAX blocked", "Unlimited approvals by default"], ["Spending", "Daily caps the agent cannot lift", "Whatever the bot decides"], ["Audit trail", "A live dashboard of every verdict", "Nothing written down"], ["When it goes wrong", "It dies before it reaches the chain", "You find out on the explorer"]];
   $("#cmp").insertAdjacentHTML("beforeend", CMP.map(([a, b, c]) => `<div class="cr"><div>${a}</div><div><span class="yes">${icon("check", 12)}</span>${b}</div><div><span class="no"><svg width="8" height="8" viewBox="0 0 8 8"><path d="M1 4h6" stroke="currentColor" stroke-width="1.5"/></svg></span>${c}</div></div>`).join(""));
 
   /* ---------------- integrate ---------------- */
@@ -599,4 +599,30 @@
   ];
   $("#qa").innerHTML = FAQ.map(([q, a], i) => `<div class="q${i ? "" : " open"}"><button>${q}<i>+</i></button><div class="a"><div><p>${a}</p></div></div></div>`).join("");
   $$("#qa .q button").forEach((b) => (b.onclick = () => b.parentElement.classList.toggle("open")));
+})();
+
+/* $VIGIL contract + X handle: edit token.json at launch, nothing else */
+(async () => {
+  let t;
+  try { t = await (await fetch("token.json?t=" + Date.now(), { cache: "no-store" })).json(); } catch { return; }
+  const ca = /^0x[0-9a-fA-F]{40}$/.test(t.ca || "") ? t.ca : "";
+  const x = /^[A-Za-z0-9_]{1,15}$/.test(t.x || "") ? t.x : "";
+  if (ca) {
+    const txt = document.getElementById("caText"), btn = document.getElementById("caCopy"), ex = document.getElementById("caExplorer");
+    if (txt) { txt.textContent = ca; txt.title = ca; }
+    if (btn) {
+      btn.disabled = false;
+      btn.onclick = async () => {
+        try { await navigator.clipboard.writeText(ca); } catch { const r = document.createRange(); r.selectNodeContents(txt); getSelection().removeAllRanges(); getSelection().addRange(r); document.execCommand("copy"); }
+        const old = btn.innerHTML; btn.textContent = "Copied"; setTimeout(() => (btn.innerHTML = old), 1600);
+      };
+    }
+    if (ex) { ex.href = "https://explorer.mainnet.chain.robinhood.com/token/" + ca; ex.classList.remove("soon"); }
+  }
+  if (x) {
+    const url = "https://x.com/" + x, a = document.getElementById("tkX");
+    if (a) { a.href = url; a.classList.remove("soon"); a.lastChild.textContent = "@" + x + " on X"; }
+    const ul = document.getElementById("ftRes");
+    if (ul && !ul.querySelector('a[href^="https://x.com/"]')) { const li = document.createElement("li"); li.innerHTML = '<a href="' + url + '" target="_blank" rel="noopener">X / Twitter</a>'; ul.insertBefore(li, ul.children[1] || null); }
+  }
 })();

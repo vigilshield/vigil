@@ -10,14 +10,17 @@
 <meta property="og:description" content="A pre-sign guard between your AI agent and Robinhood Chain. Every send rehearsed on a fork before you sign." />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://vigilshield.xyz/" />
-<meta property="og:image" content="https://vigilshield.xyz/img/logo-512.png" />
+<meta property="og:image" content="https://vigilshield.xyz/img/og.jpg" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta name="twitter:image" content="https://vigilshield.xyz/img/og.jpg" />
 <link rel="canonical" href="https://vigilshield.xyz/" />
-<meta name="twitter:card" content="summary" />
+<meta name="twitter:card" content="summary_large_image" />
 <link rel="icon" href="img/logo-32.png" type="image/png" sizes="32x32" />
 <link rel="apple-touch-icon" href="img/logo-180.png" />
 <link rel="preload" href="fonts/Inter-700.woff2" as="font" type="font/woff2" crossorigin />
-<link rel="stylesheet" href="fonts.css?v=14" />
-<link rel="stylesheet" href="vigil.css?v=14" />
+<link rel="stylesheet" href="fonts.css?v=15" />
+<link rel="stylesheet" href="vigil.css?v=15" />
 </head>
 <body>
 
@@ -89,9 +92,9 @@
         <p class="note"><i data-ic="info" data-s="15"></i>The contract is only ever posted on this page and on our X account. Nobody from the team will DM you first. Tokens are volatile; nothing here is financial advice.</p>
       </div>
       <div class="side">
-        <a class="soon" id="caExplorer" href="#">Explorer <i data-ic="ext" data-s="13"></i></a>
+        <a class="soon" id="caExplorer" href="#" target="_blank" rel="noopener">Explorer <i data-ic="ext" data-s="13"></i></a>
         <a href="https://github.com/vigilshield/vigil" target="_blank" rel="noopener"><i data-ic="gh" data-s="13"></i>Source on GitHub</a>
-        <a class="soon" href="#"><i data-ic="x" data-s="13"></i>X account (soon)</a>
+        <a class="soon" id="tkX" href="#" target="_blank" rel="noopener"><i data-ic="x" data-s="13"></i>X account (soon)</a>
       </div>
     </div>
   </div>
@@ -102,7 +105,7 @@
   <div class="wrap stats">
     <div class="stat fade"><span class="label">Keys we touch</span><div class="n" data-count="0">0</div><p>We never see a private key. You sign; we only read drafts and signed bytes.</p></div>
     <div class="stat fade"><span class="label">Checks on every send</span><div class="n"><b data-count="6">0</b><span>+</span></div><p>Fork simulation, approval scope, spender kind, contract history, your limits and your lists.</p></div>
-    <div class="stat fade"><span class="label">Median verdict</span><div class="n">&lt;<b data-count="1">0</b><span>s</span></div><p>One simulation at the head block, with contract lookups cached.</p></div>
+    <div class="stat fade"><span class="label">Typical verdict</span><div class="n">&lt;<b data-count="5">0</b><span>s</span></div><p>One simulation at the head block, with contract lookups cached. Usually one to three seconds.</p></div>
     <div class="stat fade"><span class="label">Ways to plug in</span><div class="n" data-count="3">0</div><p>An MCP server for Claude and Cursor, an RPC URL swap, or plain REST.</p></div>
   </div>
 </section>
@@ -454,13 +457,13 @@
       <div><a class="brand" href="/"><img src="img/logo-256.png" alt="" />vigil</a><p>A pre-sign guard between your AI agent and Robinhood Chain. Every trade rehearsed before you sign.</p></div>
       <div><h6>PRODUCT</h6><ul><li><a href="/app">Open app</a></li><li><a href="#scan">Approval scan</a></li><li><a href="#guard">Live guard</a></li><li><a href="#roadmap">Roadmap</a></li></ul></div>
       <div><h6>DEVELOPERS</h6><ul><li><a href="docs.html">Docs</a></li><li><a href="docs.html#mcp">MCP quickstart</a></li><li><a href="docs.html#rpc">RPC proxy</a></li><li><a href="docs.html#rest">REST API</a></li></ul></div>
-      <div><h6>RESOURCES</h6><ul><li><a href="https://github.com/vigilshield/vigil" target="_blank" rel="noopener">GitHub</a></li><li><a href="learn.html">Guides</a></li><li><a href="security.html">Security</a></li><li><a href="terms.html">Terms</a></li><li><a href="privacy.html">Privacy</a></li></ul></div>
+      <div><h6>RESOURCES</h6><ul id="ftRes"><li><a href="https://github.com/vigilshield/vigil" target="_blank" rel="noopener">GitHub</a></li><li><a href="learn.html">Guides</a></li><li><a href="security.html">Security</a></li><li><a href="terms.html">Terms</a></li><li><a href="privacy.html">Privacy</a></li></ul></div>
     </div>
     <div class="fb"><span>© 2026 Vigil · <a href="https://vigilshield.xyz/">vigilshield.xyz</a> · Not affiliated with Robinhood Markets, Inc.</span><span>Simulation lowers risk; it cannot remove it.</span></div>
   </div>
 </footer>
 
-<script src="iso.js?v=14"></script>
-<script src="vigil.js?v=14"></script>
+<script src="iso.js?v=15"></script>
+<script src="vigil.js?v=15"></script>
 </body>
 </html>

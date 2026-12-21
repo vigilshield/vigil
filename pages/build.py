@@ -26,9 +26,12 @@ def page(slug, title, desc, body, active="", extra_head="", scripts=("page.js",)
 <meta property="og:description" content="{html.escape(desc)}" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="{O}/{slug}" />
-<meta property="og:image" content="{O}/img/logo-512.png" />
+<meta property="og:image" content="{O}/img/og.jpg" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta name="twitter:image" content="{O}/img/og.jpg" />
 <link rel="canonical" href="{O}/{slug}" />
-<meta name="twitter:card" content="summary" />
+<meta name="twitter:card" content="summary_large_image" />
 <link rel="icon" href="img/logo-32.png" type="image/png" sizes="32x32" />
 <link rel="apple-touch-icon" href="img/logo-180.png" />
 <link rel="preload" href="fonts/Inter-700.woff2" as="font" type="font/woff2" crossorigin />
