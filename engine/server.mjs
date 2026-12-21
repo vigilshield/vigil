@@ -177,20 +177,37 @@ for (const sig of ["SIGINT", "SIGTERM"]) process.on(sig, () => { for (const fn o
 
 // first block where a contract has code (binary search on historical state), cached. A failed read throws and caches
 // nothing: guessing "block 0" would make a brand-new contract look ancient.
-const BORN_MAX = 50_000;
-export async function bornAt(token, head) {
-  if (idx.born[token] != null) return idx.born[token];
-  let lo = 0, hi = head;
+// The public Robinhood RPC keeps state for only the last few thousand blocks (about ten minutes) and answers older
+// reads with "historical state ... is not available". Such a block is treated as "before the retained window": the
+// search narrows to the window, and a contract that already has code at the window's oldest block is reported as a
+// lower bound (min: true), i.e. "older than the history this RPC keeps". An archive RPC (RPC_URL) gives exact ages.
+const BORN_MAX = 50_000, PRUNED = /historical state|not available|missing trie node|pruned|header not found/i;
+let prunedBelow = 0; // every block under this one is known to be outside the retained state (pruned stays pruned)
+export async function bornInfo(token, head) {
+  if (idx.born[token] != null) return { block: idx.born[token], min: false };
+  let lo = 0, hi = head, floor = 0, bornAfterProbe = false;
+  // fast path: one read at the oldest block known to still have state settles every contract older than that
+  if (prunedBelow > 0 && prunedBelow < head) {
+    const at = prunedBelow + 64; // a little margin: the window keeps moving forward
+    try { const c = await rpc("eth_getCode", [token, hex(at)]); if (c && c !== "0x") return { block: at, min: true }; lo = at + 1; bornAfterProbe = true; }
+    catch (e) { if (!PRUNED.test(e.message || "")) throw e; prunedBelow = at + 1; lo = floor = at + 1; }
+  }
   while (lo < hi) {
     const mid = Math.floor((lo + hi) / 2);
-    const c = await rpc("eth_getCode", [token, hex(mid)]);
+    let c;
+    if (mid < prunedBelow) { lo = floor = mid + 1; continue; }
+    try { c = await rpc("eth_getCode", [token, hex(mid)]); }
+    catch (e) { if (PRUNED.test(e.message || "")) { lo = floor = mid + 1; prunedBelow = Math.max(prunedBelow, lo); continue; } throw e; }
     if (c && c !== "0x") hi = mid; else lo = mid + 1;
   }
-  if (lo >= head) return lo; // no code at the head yet: do not cache
+  if (lo >= head) return { block: lo, min: false }; // no code at the head yet: do not cache
+  if (floor > 0 && lo === floor && !bornAfterProbe) return { block: lo, min: true }; // older than the retained state: a lower bound, not cached
   const ks = Object.keys(idx.born); if (ks.length >= BORN_MAX) for (const k of ks.slice(0, ks.length - BORN_MAX + 1)) delete idx.born[k];
   idx.born[token] = lo; idxDirty = true;
-  return lo;
+  return { block: lo, min: false };
 }
+/** Where an approval scan may start: the exact deploy block, or 0 when the contract predates the retained state. */
+export async function bornAt(token, head) { const b = await bornInfo(token, head); return b.min ? 0 : b.block; }
 async function pool(items, n, fn) {
   const out = []; let i = 0;
   await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => { while (i < items.length) { const k = i++; out[k] = await fn(items[k]); } }));

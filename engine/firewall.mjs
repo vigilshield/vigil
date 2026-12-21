@@ -7,7 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
-import { rpc, headHex as cachedHead, route, send, readBody, limited, codeKind, tokenMeta, fmtUnits, bornAt, scanApprovals, withPrio, capSet, onExit, CHAIN_ID } from "./server.mjs";
+import { rpc, headHex as cachedHead, route, send, readBody, limited, codeKind, tokenMeta, fmtUnits, bornInfo, scanApprovals, withPrio, capSet, onExit, CHAIN_ID } from "./server.mjs";
 import { decodeSignedTx, recoverPersonal } from "./crypto.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -119,12 +119,15 @@ async function kind(a) {
 const isWallet = (k) => k === "wallet" || k === "delegated";
 // birth timestamp per contract (seconds); the age is worked out against now, so it keeps growing. null = unknown.
 const ageCache = new Map();
+// Age in hours, Infinity when the contract is older than the state the RPC keeps (then it is not "young" by any
+// hold window this RPC can check), null when the read failed (the caller holds the send).
 async function ageHours(addr, head) {
   let ts = ageCache.get(addr);
   if (ts == null) {
     try {
-      const b = await bornAt(addr, head);
-      const bb = await rpc("eth_getBlockByNumber", [hx(BigInt(b)), false]);
+      const b = await bornInfo(addr, head);
+      if (b.min) return Infinity;
+      const bb = await rpc("eth_getBlockByNumber", [hx(BigInt(b.block)), false]);
       ts = parseInt(bb.timestamp, 16); if (!Number.isFinite(ts)) return null;
       capSet(ageCache, addr, ts, 20_000);
     } catch { return null; }

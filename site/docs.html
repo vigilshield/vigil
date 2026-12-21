@@ -19,9 +19,9 @@
 <link rel="icon" href="img/logo-32.png" type="image/png" sizes="32x32" />
 <link rel="apple-touch-icon" href="img/logo-180.png" />
 <link rel="preload" href="fonts/Inter-400.woff2" as="font" type="font/woff2" crossorigin />
-<link rel="stylesheet" href="fonts.css?v=18" />
-<link rel="stylesheet" href="vigil.css?v=18" />
-<link rel="stylesheet" href="page.css?v=18" />
+<link rel="stylesheet" href="fonts.css?v=19" />
+<link rel="stylesheet" href="vigil.css?v=19" />
+<link rel="stylesheet" href="page.css?v=19" />
 </head>
 <body>
 <header class="nav stuck" id="nav">
@@ -70,7 +70,7 @@
 <tr><td>The send would take the last 24 h of outflow past your daily cap</td><td class="v-block">block</td></tr>
 <tr><td>Unlimited approval with the block rule off</td><td class="v-review">review</td></tr>
 <tr><td>ETH out above your per-send cap</td><td class="v-review">review</td></tr>
-<tr><td>Target contract younger than your hold window</td><td class="v-review">review</td></tr>
+<tr><td>Target contract younger than your hold window (see the note on contract age below)</td><td class="v-review">review</td></tr>
 <tr><td>Assets leave through a contract and nothing comes back, or they end up in a plain wallet</td><td class="v-review">review</td></tr>
 <tr><td>Target not on your allowlist, with "allowlist only" on</td><td class="v-review">review</td></tr>
 <tr><td>The wallet cannot cover the value</td><td class="v-review">review</td></tr></table>
@@ -167,9 +167,10 @@ tx_hash = w3.eth.send_raw_transaction(signed.raw_transaction)</code></pre>
 <tr><td>Per-send cap (ETH)</td><td><code>1</code></td></tr>
 <tr><td>Daily cap, rolling 24 h (ETH)</td><td><code>2.5</code></td></tr>
 <tr><td>Block unlimited approvals</td><td>on</td></tr>
-<tr><td>Hold contracts younger than (hours)</td><td><code>24</code></td></tr>
+<tr><td>Hold contracts younger than (hours)</td><td><code>24</code>, see the note on contract age</td></tr>
 <tr><td>Allowlist only</td><td>off</td></tr>
 <tr><td>Allowlist</td><td>empty: routers and contracts you trust, exempt from the unlimited-approval block</td></tr></table>
+<p><strong>Note on contract age.</strong> The public Robinhood Chain RPC keeps chain state for only about the last ten minutes, and it has no trace methods. On it, Vigil can date a contract only when it was deployed inside that window: a contract deployed minutes ago is held, but one deployed a few hours ago reads as "older than the RPC can see" and is not held for its age. The other checks still apply to it. Point <code>RPC_URL</code> at an archive node and the full hold window works.</p>
 <p>Set a cap to <code>0</code> to turn it off.</p>
 </section>
 
@@ -194,6 +195,6 @@ tx_hash = w3.eth.send_raw_transaction(signed.raw_transaction)</code></pre>
     <div class="fb"><span>© 2026 Vigil · <a href="https://vigilshield.xyz/">vigilshield.xyz</a> · Not affiliated with Robinhood Markets, Inc.</span><span>Simulation lowers risk; it cannot remove it.</span></div>
   </div>
 </footer>
-<script src="page.js?v=18"></script>
+<script src="page.js?v=19"></script>
 </body>
 </html>

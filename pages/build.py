@@ -3,7 +3,7 @@
 import os, re, html
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = os.path.join(ROOT, "site")
-V = "18"
+V = "19"
 O = "https://vigilshield.xyz"
 GH = "https://github.com/vigilshield/vigil"
 GH_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.11.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.34-1.29-1.7-1.29-1.7-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.7 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.68.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>'
@@ -112,7 +112,7 @@ DOCS = f'''
 <tr><td>The send would take the last 24 h of outflow past your daily cap</td><td class="v-block">block</td></tr>
 <tr><td>Unlimited approval with the block rule off</td><td class="v-review">review</td></tr>
 <tr><td>ETH out above your per-send cap</td><td class="v-review">review</td></tr>
-<tr><td>Target contract younger than your hold window</td><td class="v-review">review</td></tr>
+<tr><td>Target contract younger than your hold window (see the note on contract age below)</td><td class="v-review">review</td></tr>
 <tr><td>Assets leave through a contract and nothing comes back, or they end up in a plain wallet</td><td class="v-review">review</td></tr>
 <tr><td>Target not on your allowlist, with "allowlist only" on</td><td class="v-review">review</td></tr>
 <tr><td>The wallet cannot cover the value</td><td class="v-review">review</td></tr></table>
@@ -168,9 +168,10 @@ DOCS = f'''
 <tr><td>Per-send cap (ETH)</td><td><code>1</code></td></tr>
 <tr><td>Daily cap, rolling 24 h (ETH)</td><td><code>2.5</code></td></tr>
 <tr><td>Block unlimited approvals</td><td>on</td></tr>
-<tr><td>Hold contracts younger than (hours)</td><td><code>24</code></td></tr>
+<tr><td>Hold contracts younger than (hours)</td><td><code>24</code>, see the note on contract age</td></tr>
 <tr><td>Allowlist only</td><td>off</td></tr>
 <tr><td>Allowlist</td><td>empty: routers and contracts you trust, exempt from the unlimited-approval block</td></tr></table>
+<p><strong>Note on contract age.</strong> The public Robinhood Chain RPC keeps chain state for only about the last ten minutes, and it has no trace methods. On it, Vigil can date a contract only when it was deployed inside that window: a contract deployed minutes ago is held, but one deployed a few hours ago reads as "older than the RPC can see" and is not held for its age. The other checks still apply to it. Point <code>RPC_URL</code> at an archive node and the full hold window works.</p>
 <p>Set a cap to <code>0</code> to turn it off.</p>
 </section>
 

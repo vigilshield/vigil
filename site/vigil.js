@@ -332,7 +332,7 @@
     ["Approvals", "Off-chain Permit signature", "s", "eth_signTypedData_v4 { Permit2: spender 0x…, amount MAX }", "A signature, not a transaction, that grants an allowance. Nothing appears on-chain until it is used.", "On the roadmap. Today the RPC proxy refuses typed-data signing outright."],
     ["Counterparty", "Flagged contract", "s", "swapExactTokensForETH(…) → 0x6f…be01 [flagged]", "The target or spender is already marked as a scam by the explorer.", "On the roadmap: explorer and community scam flags."],
     ["Counterparty", "Unpublished source", "s", "call 0xa3…22c4 · bytecode only, no source", "Nobody can read what the contract does. That is not always malicious, but it should be your call.", "On the roadmap: hold calls to contracts with no published source."],
-    ["Counterparty", "Freshly deployed contract", "h", "addLiquidity → pool 0x58…f0a1 (deployed 5h ago)", "Rug pools and fake routers rarely live long. Age is a cheap, strong signal.", "Held while the contract is younger than your minimum age (24 hours by default)."],
+    ["Counterparty", "Freshly deployed contract", "h", "addLiquidity → pool 0x58…f0a1 (deployed 4 min ago)", "Rug pools and fake routers rarely live long. Age is a cheap, strong signal.", "Held while the contract is younger than your minimum age. On the public RPC that covers contracts deployed in the last ~10 minutes; an archive RPC covers the full 24 h."],
     ["Counterparty", "Outside your allowlist", "h", "call 0x13…77de · not in allowlist", "With allowlist-only mode on, anything you have not approved before needs you.", "Held when allowlist-only mode is on; ignored when it is off."],
     ["Execution", "Reverting transaction", "b", "simulate → execution reverted: INSUFFICIENT_OUTPUT_AMOUNT", "The chain would reject it anyway, and you would still pay gas.", "Blocked, with the revert reason passed back to the agent."],
     ["Execution", "Value out, nothing back", "h", "call 0x5e…91aa · sim: −100 USDG, −0.8 ETH, +0", "Assets leave through a contract and nothing comes back, or they land in a plain wallet.", "Held, with the full balance diff in front of you."],
@@ -630,7 +630,7 @@
         const old = btn.innerHTML; btn.textContent = "Copied"; setTimeout(() => (btn.innerHTML = old), 1600);
       };
     }
-    if (ex) { ex.href = "https://explorer.mainnet.chain.robinhood.com/token/" + ca; ex.classList.remove("soon"); }
+    if (ex) { ex.href = "https://robinhoodchain.blockscout.com/token/" + ca; ex.classList.remove("soon"); }
     if (buy && side && !document.getElementById("tkBuy")) {
       const a = document.createElement("a"); a.id = "tkBuy"; a.className = "buy"; a.href = buy; a.target = "_blank"; a.rel = "noopener"; a.textContent = "Buy $" + sym;
       side.insertBefore(a, side.firstChild);
