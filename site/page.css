@@ -22,12 +22,13 @@
 .prose strong{color:var(--fg);font-weight:600}
 .prose a{color:var(--accent-2);border-bottom:1px solid rgba(255,194,71,.3)}
 .prose a:hover{color:var(--accent)}
-.prose code{font-family:var(--mono);font-size:.88em;background:var(--ink-3);border:1px solid var(--line);border-radius:5px;padding:1px 6px;color:var(--fg)}
+.prose code{font-family:var(--mono);font-size:.88em;background:var(--ink-3);border:1px solid var(--line);border-radius:5px;padding:1px 6px;color:var(--fg);overflow-wrap:anywhere}
 .prose pre{margin:14px 0;background:#0e0907;border:1px solid var(--line);border-radius:12px;padding:16px 18px;overflow:auto;position:relative}
 .prose pre code{background:none;border:0;padding:0;font-size:13px;line-height:1.65;color:#f3e2d8;white-space:pre}
 .prose pre .cp{position:absolute;top:8px;right:8px;height:26px;padding:0 9px;border-radius:6px;border:1px solid var(--line);background:var(--card);font-family:var(--mono);font-size:11px;color:var(--mute);cursor:pointer}
 .prose pre .cp:hover{color:var(--fg)}
 .prose table{width:100%;border-collapse:collapse;margin:14px 0;font-size:14.5px}
+@media (max-width:760px){.prose table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}}
 .prose th{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);text-align:left;font-weight:500;padding:10px 12px;border-bottom:1px solid var(--line-2)}
 .prose td{padding:10px 12px;border-bottom:1px solid var(--line);color:var(--body);vertical-align:top}
 .prose td code{white-space:nowrap}
@@ -87,3 +88,4 @@ textarea.in{height:90px;padding:10px 12px;resize:vertical}
 .btn-xs{height:30px;padding:0 10px;font-size:13px;border-radius:7px}
 .act{max-height:520px;overflow:auto}
 @media(max-width:980px){.grid2{grid-template-columns:1fr}.astats{grid-template-columns:1fr 1fr}.app{padding:28px 20px 80px}}
+.perr:empty{display:none}

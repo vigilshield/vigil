@@ -18,10 +18,10 @@
 <meta name="twitter:card" content="summary_large_image" />
 <link rel="icon" href="img/logo-32.png" type="image/png" sizes="32x32" />
 <link rel="apple-touch-icon" href="img/logo-180.png" />
-<link rel="preload" href="fonts/Inter-700.woff2" as="font" type="font/woff2" crossorigin />
-<link rel="stylesheet" href="fonts.css?v=14" />
-<link rel="stylesheet" href="vigil.css?v=14" />
-<link rel="stylesheet" href="page.css?v=14" />
+<link rel="preload" href="fonts/Inter-400.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="stylesheet" href="fonts.css?v=18" />
+<link rel="stylesheet" href="vigil.css?v=18" />
+<link rel="stylesheet" href="page.css?v=18" />
 </head>
 <body>
 <header class="nav stuck" id="nav">
@@ -33,7 +33,7 @@
       <a class="btn btn-soft btn-sm" href="docs.html#quickstart"><span class="mono" style="font-size:12px">&gt;_</span> Get the endpoint</a>
       <a class="btn btn-acc btn-sm" href="/app">Open App</a>
     </div>
-    <button class="burger" id="burger" aria-label="Menu"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <button class="burger" id="burger" aria-label="Menu" aria-controls="mnav" aria-expanded="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   </div>
 </header>
 <div class="mnav" id="mnav">
@@ -105,7 +105,7 @@
 </section>
 
 <section id="rpc"><h2>RPC proxy</h2>
-<p>Swap your RPC URL for <code>https://vigilshield.xyz/api/rpc/vgl_YOUR_KEY</code>. Reads (<code>eth_call</code>, <code>eth_getBalance</code>, <code>eth_estimateGas</code>, logs, receipts and so on) pass straight through. Every <code>eth_sendRawTransaction</code> is decoded, the signer is recovered, and the send is checked before anything is broadcast.</p>
+<p>Swap your RPC URL for <code>https://vigilshield.xyz/api/rpc/vgl_YOUR_KEY</code>. Reads (<code>eth_call</code>, <code>eth_getBalance</code>, <code>eth_estimateGas</code>, receipts and so on) pass straight through; <code>eth_getLogs</code> passes for ranges up to 10,000 blocks (or one <code>blockHash</code>). Every <code>eth_sendRawTransaction</code> is decoded, the signer is recovered, and the send is checked before anything is broadcast.</p>
 <pre><code class="ts">import { createWalletClient, http } from &quot;viem&quot;;
 
 const wallet = createWalletClient({
@@ -177,7 +177,7 @@ tx_hash = w3.eth.send_raw_transaction(signed.raw_transaction)</code></pre>
 <ul>
 <li>A simulation shows what a transaction does against the head block. State can change between the check and inclusion; a price can move or a pool can drain.</li>
 <li>Vigil reads behaviour, not intent. A malicious contract that behaves well on the fork and badly later will not be caught by one replay.</li>
-<li>Held sends are kept for 24 hours. A held send uses its nonce, so later sends from the same wallet wait behind it until you release or reject it.</li>
+<li>Held sends are kept for 24 hours. A held send uses its nonce, so later sends from the same wallet wait behind it until you release or reject it. After a reject that nonce is still unused: have the agent re-sign a transaction with the same nonce (or a zero-value self-send) to unblock the wallet.</li>
 <li>The service is in beta and free. There is no SLA yet.</li>
 </ul>
 <p>The engine is open source: <a href="https://github.com/vigilshield/vigil" target="_blank" rel="noopener">github.com/vigilshield/vigil</a>.</p>
@@ -194,6 +194,6 @@ tx_hash = w3.eth.send_raw_transaction(signed.raw_transaction)</code></pre>
     <div class="fb"><span>© 2026 Vigil · <a href="https://vigilshield.xyz/">vigilshield.xyz</a> · Not affiliated with Robinhood Markets, Inc.</span><span>Simulation lowers risk; it cannot remove it.</span></div>
   </div>
 </footer>
-<script src="page.js?v=14"></script>
+<script src="page.js?v=18"></script>
 </body>
 </html>

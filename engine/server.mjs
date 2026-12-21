@@ -4,6 +4,7 @@ import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { AsyncLocalStorage } from "node:async_hooks";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PORT = +(process.env.PORT || 5970);
@@ -19,25 +20,32 @@ const READ_METHODS = new Set(["eth_blockNumber", "eth_getBlockByNumber", "eth_ch
 
 /* ---------------- rpc ----------------
    Every chain read goes through one queue so the public RPC's rate limit is respected:
-   at most RPC_CONC requests in flight, at most RPC_RPS started per second, and "low" work
-   (the background indexer) only runs when nothing else is waiting. Rate-limit answers are retried. */
+   at most RPC_CONC requests in flight, at most RPC_RPS started per second. Three lanes: "high" (firewall checks
+   and sends), "mid" (public reads, the approval scan, the key proxy's pass-through reads) and "low" (the background
+   indexer, which only runs when nothing else is waiting). Rate-limit answers are retried, except for sends. */
 const RPC_CONC = +(process.env.RPC_CONC || 6);
 const RPC_RPS = +(process.env.RPC_RPS || 12);
 let rpcId = 0, inFlight = 0, lastStarts = [];
-const qHigh = [], qLow = [];
+const qHigh = [], qMid = [], qLow = [];
+const LANES = { high: qHigh, mid: qMid, low: qLow };
+// the lane for every rpc() made inside fn (and anything it awaits), without threading a parameter through helpers
+const lane = new AsyncLocalStorage();
+export const withPrio = (prio, fn) => lane.run(prio, fn);
+// Map with a size cap: the oldest entries go first
+export function capSet(map, k, v, max) { if (map.has(k)) map.delete(k); map.set(k, v); while (map.size > max) map.delete(map.keys().next().value); return v; }
 // a rate-limit answer pauses background work for long, user-facing work only briefly
 let pausedUntil = 0, pausedHighUntil = 0;
 function pump() {
   // background ("low") work never takes the last two slots or the last third of the per-second budget,
   // so a firewall check or a scan does not queue behind the indexer
-  while (inFlight < RPC_CONC && (qHigh.length || qLow.length)) {
-    const now = Date.now();
-    const pause = qHigh.length ? pausedHighUntil : pausedUntil;
+  while (inFlight < RPC_CONC && (qHigh.length || qMid.length || qLow.length)) {
+    const now = Date.now(), fg = qHigh.length || qMid.length;
+    const pause = fg ? pausedHighUntil : pausedUntil;
     if (now < pause) { setTimeout(pump, pause - now); return; }
     lastStarts = lastStarts.filter((t) => now - t < 1000);
     if (lastStarts.length >= RPC_RPS) { setTimeout(pump, 1000 - (now - lastStarts[0]) + 5); return; }
-    if (!qHigh.length && (inFlight >= RPC_CONC - 2 || lastStarts.length >= Math.floor(RPC_RPS * 2 / 3))) { setTimeout(pump, 120); return; }
-    const job = qHigh.length ? qHigh.shift() : qLow.shift();
+    if (!fg && (inFlight >= RPC_CONC - 2 || lastStarts.length >= Math.floor(RPC_RPS * 2 / 3))) { setTimeout(pump, 120); return; }
+    const job = qHigh.length ? qHigh.shift() : qMid.length ? qMid.shift() : qLow.shift();
     lastStarts.push(now); inFlight++;
     job().finally(() => { inFlight--; pump(); });
   }
@@ -56,20 +64,24 @@ export function headHex() {
   if (!headMemo.p || Date.now() - headMemo.at > 1500) { headMemo = { at: Date.now(), p: rpc("eth_blockNumber") }; headMemo.p.catch(() => (headMemo.p = null)); }
   return headMemo.p;
 }
-export function rpc(method, params = [], prio = "high") {
+// a send is retried only on a clear 429 (nothing was accepted); a timeout or a dropped connection may already have
+// broadcast it, so that error goes back to the caller as is
+const retryable = (method, e) => (method === "eth_sendRawTransaction" ? e.code == null && /rate limit|too many requests|429/i.test(e.message || "") : isRateLimit(e));
+export function rpc(method, params = [], prio = lane.getStore() || "high") {
+  if (!LANES[prio]) prio = "high";
   return new Promise((ok, bad) => {
     let tries = 0;
     const run = () => rpcOnce(method, params).then(ok, (e) => {
-      if (isRateLimit(e) && tries++ < 6) {
+      if (retryable(method, e) && tries++ < 6) {
         const wait = /reset in (\d+)/i.test(e.message) ? +RegExp.$1 * 1000 : 3000 * tries;
         pausedUntil = Math.max(pausedUntil, Date.now() + Math.min(wait, 20000));
         pausedHighUntil = Math.max(pausedHighUntil, Date.now() + Math.min(250 * tries, 1500));
         if (process.env.RPC_DEBUG) console.log("rpc backoff", method, prio, wait, e.message.slice(0, 80));
-        (prio === "low" ? qLow : qHigh).unshift(run);
+        LANES[prio].unshift(run);
         pump();
       } else bad(e);
     });
-    (prio === "low" ? qLow : qHigh).push(run);
+    LANES[prio].push(run);
     pump();
   });
 }
@@ -158,19 +170,24 @@ async function indexer() {
     await new Promise((r) => setTimeout(r, 3000));
   }
 }
-for (const sig of ["SIGINT", "SIGTERM"]) process.on(sig, () => { try { idxDirty = true; idxSave(); } catch {} process.exit(0); });
+// other modules (the firewall store) register a synchronous flush here; it runs before the process exits
+const exitHooks = [];
+export const onExit = (fn) => exitHooks.push(fn);
+for (const sig of ["SIGINT", "SIGTERM"]) process.on(sig, () => { for (const fn of exitHooks) { try { fn(); } catch (e) { console.error("exit hook", e.message); } } try { idxDirty = true; idxSave(); } catch {} process.exit(0); });
 
-// first block where a contract has code (binary search on historical state), cached
+// first block where a contract has code (binary search on historical state), cached. A failed read throws and caches
+// nothing: guessing "block 0" would make a brand-new contract look ancient.
+const BORN_MAX = 50_000;
 export async function bornAt(token, head) {
   if (idx.born[token] != null) return idx.born[token];
   let lo = 0, hi = head;
-  try {
-    while (lo < hi) {
-      const mid = Math.floor((lo + hi) / 2);
-      const c = await rpc("eth_getCode", [token, hex(mid)]);
-      if (c && c !== "0x") hi = mid; else lo = mid + 1;
-    }
-  } catch { lo = 0; }
+  while (lo < hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    const c = await rpc("eth_getCode", [token, hex(mid)]);
+    if (c && c !== "0x") hi = mid; else lo = mid + 1;
+  }
+  if (lo >= head) return lo; // no code at the head yet: do not cache
+  const ks = Object.keys(idx.born); if (ks.length >= BORN_MAX) for (const k of ks.slice(0, ks.length - BORN_MAX + 1)) delete idx.born[k];
   idx.born[token] = lo; idxDirty = true;
   return lo;
 }
@@ -192,25 +209,31 @@ function decodeStr(r) {
     return b.subarray(64, 64 + len).toString("utf8");
   } catch { return ""; }
 }
+// decimals() comes from any contract: anything outside 0..36 is treated as 18 (a huge value would make fmtUnits
+// build a giant string and stall the process)
+export const safeDecimals = (d) => (Number.isInteger(d) && d >= 0 && d <= 36 ? d : 18);
 export async function tokenMeta(token) {
   if (metaCache.has(token)) return metaCache.get(token);
   let symbol = "", decimals = 18;
   try { symbol = decodeStr(await rpc("eth_call", [{ to: token, data: "0x95d89b41" }, "latest"])); } catch {}
-  try { const d = await rpc("eth_call", [{ to: token, data: "0x313ce567" }, "latest"]); if (d && d !== "0x") decimals = Number(BigInt(d)); } catch {}
+  try { const d = await rpc("eth_call", [{ to: token, data: "0x313ce567" }, "latest"]); if (d && d !== "0x") decimals = safeDecimals(Number(BigInt(d.slice(0, 66)))); } catch {}
   const m = { symbol: symbol.replace(/[^\x20-\x7e]/g, "").slice(0, 16) || "?", decimals };
-  metaCache.set(token, m);
-  return m;
+  return capSet(metaCache, token, m, 20_000);
 }
-export async function kindOf(addr) {
+// "wallet" (no code), "delegated" (an EIP-7702 EOA: 0xef0100 + address) or "contract". Throws if the read fails.
+export async function codeKind(addr) {
   const code = await rpc("eth_getCode", [addr, "latest"]);
   if (!code || code === "0x") return "wallet";
-  // EIP-7702 delegated EOAs carry 0xef0100 + address as code
-  if (code.startsWith("0xef0100") && code.length === 48) return "wallet";
+  if (code.startsWith("0xef0100") && code.length === 48) return "delegated";
   return "contract";
 }
+// for display and spender checks a delegated EOA is still a wallet: whoever holds its key can move what it is approved
+export async function kindOf(addr) { const k = await codeKind(addr); return k === "delegated" ? "wallet" : k; }
 export function fmtUnits(v, d) {
+  d = safeDecimals(d);
   const s = v.toString().padStart(d + 1, "0");
-  const i = s.slice(0, s.length - d), f = s.slice(s.length - d).replace(/0+$/, "").slice(0, 4);
+  // keep 4 places first, then trim: trimming the whole fraction with /0+$/ backtracks quadratically
+  const i = s.slice(0, s.length - d), f = s.slice(s.length - d, s.length - d + 4).replace(/0+$/, "");
   return BigInt(i).toLocaleString("en-US") + (f ? "." + f : "");
 }
 
@@ -262,7 +285,7 @@ export async function scanApprovals(owner) {
   approvals.sort((a, b) => (b.unlimited - a.unlimited) || ((a.spenderKind === "wallet" ? 0 : 1) - (b.spenderKind === "wallet" ? 0 : 1)));
   const st = idxStatus();
   const res = { owner, chainId: CHAIN_ID, head, recentFrom: st.indexedFrom, tokensChecked, approvals };
-  scanCache.set(owner, { at: Date.now(), res });
+  capSet(scanCache, owner, { at: Date.now(), res }, 2_000);
   return res;
 }
 
@@ -294,12 +317,17 @@ setInterval(() => { const now = Date.now(); for (const [k, h] of hits) if (now -
 const routes = [];
 export const route = (method, re, fn) => routes.push({ method, re, fn });
 
+// identical public reads within a second share one upstream call (every open page polls the head)
+const readMemo = new Map();
 route("POST", /^\/rpc$/, async (req, res, ip) => {
-  if (limited(ip, "rpc", 600)) return send(res, 429, { error: "slow down" });
+  if (limited(ip, "rpc", 150)) return send(res, 429, { error: "slow down" });
   let msg;
-  try { msg = JSON.parse(await readBody(req, 64 * 1024)); } catch { return send(res, 400, { jsonrpc: "2.0", id: null, error: { code: -32700, message: "parse error" } }); }
-  if (Array.isArray(msg) || !READ_METHODS.has(msg.method)) return send(res, 200, { jsonrpc: "2.0", id: msg && msg.id, error: { code: -32601, message: "method not available on the public read proxy" } });
-  try { send(res, 200, { jsonrpc: "2.0", id: msg.id, result: await rpc(msg.method, msg.params || []) }); }
+  try { msg = JSON.parse(await readBody(req, 16 * 1024)); } catch { return send(res, 400, { jsonrpc: "2.0", id: null, error: { code: -32700, message: "parse error" } }); }
+  if (!msg || typeof msg !== "object" || Array.isArray(msg) || !READ_METHODS.has(msg.method)) return send(res, 200, { jsonrpc: "2.0", id: msg?.id ?? null, error: { code: -32601, message: "method not available on the public read proxy" } });
+  const params = Array.isArray(msg.params) ? msg.params : [], mk = msg.method + JSON.stringify(params);
+  let hit = readMemo.get(mk);
+  if (!hit || Date.now() - hit.at > 1000) { hit = capSet(readMemo, mk, { at: Date.now(), p: withPrio("mid", () => rpc(msg.method, params)) }, 500); hit.p.catch(() => readMemo.delete(mk)); }
+  try { send(res, 200, { jsonrpc: "2.0", id: msg.id, result: await hit.p }); }
   catch (e) { send(res, 200, { jsonrpc: "2.0", id: msg.id, error: { code: e.code || -32603, message: e.message } }); }
 });
 
@@ -307,7 +335,7 @@ route("GET", /^\/api\/scan$/, async (req, res, ip, url) => {
   const a = url.searchParams.get("address") || "";
   if (!/^0x[0-9a-fA-F]{40}$/.test(a)) return send(res, 400, { error: "address must be 0x followed by 40 hex characters" });
   if (limited(ip, "scan", 10)) return send(res, 429, { error: "Too many scans from this address. Try again in a minute." });
-  try { send(res, 200, await scanApprovals(a)); }
+  try { send(res, 200, await withPrio("mid", () => scanApprovals(a))); }
   catch (e) { send(res, 502, { error: "Chain read failed: " + e.message }); }
 });
 

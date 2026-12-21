@@ -33,7 +33,11 @@ replayed on a fork of the live chain first, then **allowed**, **held for you**, 
 | Assets routed to a plain wallet through a contract call | held for your tap |
 | Assets leave and nothing comes back | held for your tap |
 | Target contract younger than your hold window (24 h default) | held for your tap |
-| Target not on your allowlist (allowlist-only mode) | held for your tap |
+| Target or token recipient not on your allowlist (allowlist-only mode) | held for your tap |
+| Token transfer (ERC-20, ERC-721, ERC-1155) to a plain wallet not on your allowlist | held for your tap |
+| Approval covering your whole balance of that token | held for your tap |
+| Spender contract younger than your hold window | held for your tap |
+| Anything the engine could not verify (chain read failed) | held for your tap, never waved through |
 
 Roadmap, not live yet: explorer and community scam flags, source verification, honeypot / sell-tax checks, caps in USD or tokens.
 

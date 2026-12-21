@@ -6,6 +6,10 @@
   const rnd = (a, b) => a + Math.random() * (b - a);
   const pick = (a) => a[Math.floor(Math.random() * a.length)];
   const fmt = (n) => n.toLocaleString("en-US");
+  // escape anything that did not come from this file (chain data, API answers, error text) before it touches innerHTML
+  const escH = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  // make a clickable non-button element reachable and usable from the keyboard
+  const kb = (el, label) => { el.setAttribute("role", "button"); el.tabIndex = 0; if (label) el.setAttribute("aria-label", label); el.addEventListener("keydown", (e) => { if (e.target === el && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); el.click(); } }); };
 
   /* ---------------- icons ---------------- */
   const IC = {
@@ -49,8 +53,8 @@
   /* ---------------- nav ---------------- */
   const nav = $("#nav");
   addEventListener("scroll", () => nav.classList.toggle("stuck", scrollY > 40), { passive: true });
-  $("#burger").onclick = () => $("#mnav").classList.toggle("open");
-  $$("#mnav a").forEach((a) => (a.onclick = () => $("#mnav").classList.remove("open")));
+  $("#burger").onclick = () => { const o = $("#mnav").classList.toggle("open"); $("#burger").setAttribute("aria-expanded", o); };
+  $$("#mnav a").forEach((a) => (a.onclick = () => { $("#mnav").classList.remove("open"); $("#burger").setAttribute("aria-expanded", "false"); }));
 
   /* ---------------- reveal ---------------- */
   $$(".reveal").forEach((h) => {
@@ -88,7 +92,7 @@
   /* ---------------- venues marquee ---------------- */
   const cube = (c) => { const P = ISO.PAL[c]; return `<svg viewBox="0 0 24 24"><path d="M12 3l8 4.5-8 4.5-8-4.5z" fill="${P[0]}"/><path d="M4 7.5l8 4.5v9l-8-4.5z" fill="${P[1]}"/><path d="M20 7.5l-8 4.5v9l8-4.5z" fill="${P[2]}"/></svg>`; };
   const V1 = [["AMM pools", "dex", "white"], ["Concentrated liquidity", "pool", "black"], ["Order books", "clob", "mint"], ["RFQ makers", "rfq", "white"], ["Perpetuals", "dex", "sand"], ["Bridges", "infra", "green"], ["Price oracles", "data", "mint"]];
-  const V2 = [["Claude", "agent", "sand"], ["Cursor", "agent", "black"], ["Python bots", "agent", "white"], ["Web approvals", "notify", "green"], ["Hardware wallets", "wallet", "white"], ["Smart accounts", "wallet", "green"], ["Explorers", "data", "mint"]];
+  const V2 = [["Claude", "agent", "sand"], ["Cursor", "agent", "black"], ["Python bots", "agent", "white"], ["Telegram alerts", "soon", "green"], ["Hardware wallets", "wallet", "white"], ["Smart accounts", "wallet", "green"], ["Explorers", "data", "mint"]];
   const chips = (L) => L.map(([n, t, c]) => `<div class="vchip">${cube(c)}${n}<em>${t}</em></div>`).join("");
   $("#mq1").innerHTML = chips(V1).repeat(4);
   $("#mq2").innerHTML = chips(V2).repeat(4);
@@ -157,15 +161,18 @@
     if (!/^0x[0-9a-fA-F]{40}$/.test(a)) { out.innerHTML = `<div class="ckr"><div class="msg">That does not look like an address. Paste a full 0x… address (42 characters).</div></div>`; return; }
     out.innerHTML = `<div class="ckr"><div class="msg"><span class="spin"></span>&nbsp; Reading every Approval event for ${a.slice(0, 6)}…${a.slice(-4)} on Robinhood Chain. This can take up to half a minute.</div></div>`;
     try {
-      const r = await fetch("/api/scan?address=" + a);
-      const j = await r.json();
-      if (!r.ok) throw new Error(j.error || "scan failed");
+      const r = await fetch("/api/scan?address=" + encodeURIComponent(a));
+      const j = await r.json().catch(() => ({ error: r.status === 504 || r.status === 502 ? "The scan took too long and timed out. Try again in a minute; results are cached once it finishes." : "Unexpected answer from the scan (" + r.status + ")." }));
+      if (!r.ok || j.error) throw new Error(j.error || "scan failed (" + r.status + ")");
       const L = j.approvals || [];
       const risky = L.filter((x) => x.unlimited || x.spenderKind === "wallet").length;
-      const rows = L.map((x) => `<div class="row"><div><b>${x.symbol || "token"}</b><div class="m">${x.token.slice(0, 8)}…${x.token.slice(-4)}</div></div><div class="m">spender ${x.spender.slice(0, 8)}…${x.spender.slice(-4)} · ${x.spenderKind}</div><div>${x.unlimited ? '<span class="badge b-red">Unlimited</span>' : x.spenderKind === "wallet" ? '<span class="badge b-red">To a wallet</span>' : '<span class="badge b-mute">' + x.amount + "</span>"}</div></div>`).join("");
-      out.innerHTML = `<div class="ckr"><div class="hd"><span><b>${L.length}</b> open approval${L.length === 1 ? "" : "s"}${risky ? ` · <span class="red">${risky} risky</span>` : ""}</span><span class="label">${j.tokensChecked || 0} busiest tokens, full history · every token, last ${fmt(Math.max(0, (j.head || 0) - (j.recentFrom || j.head || 0)))} blocks</span></div>${rows || '<div class="msg">No open approvals. Nothing can spend this wallet\'s tokens right now.</div>'}</div>`;
+      // token symbols come from the token contract itself: attacker-controlled, so strip markup characters and escape
+      const sym = (v) => escH(String(v || "").replace(/[<>"'&]/g, "").trim() || "token");
+      const sh = (v) => { v = String(v || ""); return escH(v.slice(0, 8) + "…" + v.slice(-4)); };
+      const rows = L.map((x) => `<div class="row"><div><b>${sym(x.symbol)}</b><div class="m">${sh(x.token)}</div></div><div class="m">spender ${sh(x.spender)} · ${escH(x.spenderKind)}</div><div>${x.unlimited ? '<span class="badge b-red">Unlimited</span>' : x.spenderKind === "wallet" ? '<span class="badge b-red">To a wallet</span>' : '<span class="badge b-mute">' + escH(String(x.amount || "").replace(/[<>"'&]/g, "")) + "</span>"}</div></div>`).join("");
+      out.innerHTML = `<div class="ckr"><div class="hd"><span><b>${L.length}</b> open approval${L.length === 1 ? "" : "s"}${risky ? ` · <span class="red">${risky} risky</span>` : ""}</span><span class="label">${+j.tokensChecked || 0} busiest tokens, full history · every token, last ${fmt(Math.max(0, (+j.head || 0) - (+j.recentFrom || +j.head || 0)))} blocks</span></div>${rows || '<div class="msg">No open approvals. Nothing can spend this wallet\'s tokens right now.</div>'}</div>`;
     } catch (err) {
-      out.innerHTML = `<div class="ckr"><div class="msg">The scan needs the Vigil engine running (it reads the chain server-side). ${err.message}</div></div>`;
+      out.innerHTML = `<div class="ckr"><div class="msg">The scan could not finish. ${escH(err && err.message ? err.message : "Network error.")}</div></div>`;
     }
   };
 
@@ -181,8 +188,8 @@
   gs.box({ x: 1, y: 5.1, w: 0.9, d: 0.9, h: 0.6, c: "red", label: "drain", labelColor: "#fff" });
   gs.finish(10);
   const SC = {
-    ok: { want: "Swap 1.5 ETH → USDG", ms: "41ms", sub: "router 0x7a2…c19 · contract · 412 days old", diff: [["m", "− 1.500000 ETH"], ["p", "+ 5,402.17 USDG"], ["m", "= allowance exact · 1.5 ETH"]], kv: [["Slippage", "0.2%"], ["Est. gas", "$0.04"], ["Risk score", "2 / 99"]], vt: "DRY RUN PASSED", vs: "Outcome matches the intent. Safe to sign.", t: ["Dry run passed", "slippage 0.2% · gas $0.04"] },
-    bad: { want: "Approve WETH for 0x91c…7e2", ms: "38ms", sub: "spender 0x91c…7e2 · externally owned · 0 days", diff: [["x", "∞ WETH allowance → 0x91c…7e2"], ["x", "spender can move all WETH, forever"], ["m", "= no tokens received"]], kv: [["Spender", "a wallet", 1], ["Allowance", "unlimited", 1], ["Risk score", "97 / 99", 1]], vt: "STOPPED BEFORE SIGNING", vs: "Unlimited approval to a plain wallet. Nothing was sent.", t: ["Drain stopped", "approve(MAX) to a wallet"] },
+    ok: { want: "Swap 1.5 ETH → USDG", ms: "1.8s", sub: "router 0x7a2…c19 · contract · 412 days old", diff: [["m", "− 1.500000 ETH"], ["p", "+ 5,402.17 USDG"], ["m", "= allowance exact · 1.5 ETH"]], kv: [["Slippage", "0.2%"], ["Est. gas", "$0.04"], ["Risk score", "2 / 99"]], vt: "DRY RUN PASSED", vs: "Outcome matches the intent. Safe to sign.", t: ["Dry run passed", "slippage 0.2% · gas $0.04"] },
+    bad: { want: "Approve WETH for 0x91c…7e2", ms: "1.6s", sub: "spender 0x91c…7e2 · externally owned · 0 days", diff: [["x", "∞ WETH allowance → 0x91c…7e2"], ["x", "spender can move all WETH, forever"], ["m", "= no tokens received"]], kv: [["Spender", "a wallet", 1], ["Allowance", "unlimited", 1], ["Risk score", "97 / 99", 1]], vt: "STOPPED BEFORE SIGNING", vs: "Unlimited approval to a plain wallet. Nothing was sent.", t: ["Drain stopped", "approve(MAX) to a wallet"] },
   };
   let gK = "ok", gBusy = false;
   function guardShow(k, still) {
@@ -237,7 +244,7 @@
     const F = [];
     let s = 2;
     if (lab.unl) { s += 55; F.push([55, "Unlimited approval requested", "red"]); }
-    if (!lab.ver) { s += 14; F.push([14, "Contract source not published", "amb"]); }
+    if (!lab.ver) { s += 14; F.push([14, "Contract source not published (soon)", "amb"]); }
     if (age < 3) { s += 22; F.push([22, `Contract is ${age} day${age === 1 ? "" : "s"} old`, "amb"]); }
     else if (age < 30) { s += 8; F.push([8, `Contract is only ${age} days old`, "amb"]); }
     if (slip > 5) { s += 12; F.push([12, `Slippage ${slip}% invites sandwiching`, "amb"]); }
@@ -257,7 +264,7 @@
     $("#fList").innerHTML = F.length ? "<ul>" + F.map(([p, t, c]) => `<li><b class="${c === "red" ? "red" : c === "amb" ? "amb" : "g"}">+${p}</b>${t}</li>`).join("") + "</ul>" : '<div class="ok">No issues found. Nothing for you to do.</div>';
   }
   [["rSize", "size"], ["rSlip", "slip"], ["rAge", "age"]].forEach(([id, k]) => ($("#" + id).oninput = (e) => { lab[k] = +e.target.value; $$("#presets button").forEach((b) => b.classList.remove("on")); labRender(); }));
-  $$(".tgl").forEach((t) => (t.onclick = () => { lab[t.dataset.t] = !lab[t.dataset.t]; labRender(); }));
+  $$(".tgl").forEach((t) => { kb(t); t.onclick = () => { lab[t.dataset.t] = !lab[t.dataset.t]; labRender(); }; });
   $$("#presets button").forEach((b) => (b.onclick = () => { Object.assign(lab, LP[b.dataset.p]); $$("#presets button").forEach((x) => x.classList.toggle("on", x === b)); labRender(); }));
   $("#labReset").onclick = () => $("#presets button").click();
   labRender();
@@ -350,9 +357,11 @@
     $("#thMore").style.display = thF === "All" && !thAll ? "" : "none";
   }
   $$("#thFlt button").forEach((b) => (b.onclick = () => { thF = b.dataset.c; $$("#thFlt button").forEach((x) => x.classList.toggle("on", x === b)); thRender(); }));
-  $$(".th").forEach((el) => (el.onclick = () => el.classList.toggle("open")));
+  $("#thN").textContent = TH.filter((t) => t[2] !== "s").length;
+  $("#thAllN").textContent = TH.length;
+  $$(".th").forEach((el) => { const tt = $(".tt", el); kb(tt); tt.setAttribute("aria-expanded", el.classList.contains("open")); el.onclick = () => { el.classList.toggle("open"); tt.setAttribute("aria-expanded", el.classList.contains("open")); }; });
   $("#thMore").onclick = () => { thAll = true; thRender(); };
-  $(".th").classList.add("open");
+  $(".th").classList.add("open"); $(".th .tt").setAttribute("aria-expanded", "true");
   thRender();
 
   /* ---------------- why: routing scene ---------------- */
@@ -384,7 +393,7 @@
 
   // guard rules
   const rulesCount = () => ($("#rulesOn").textContent = $$(".rl .sw.on").length + 2 + " ACTIVE");
-  $$(".rl").forEach((r) => (r.onclick = () => { const sw = $(".sw", r), tg = $(".tg", r); sw.classList.toggle("on"); tg.classList.toggle("on"); tg.firstChild.textContent = sw.classList.contains("on") ? "ON" : "OFF"; rulesCount(); }));
+  $$(".rl").forEach((r) => (kb(r), r.onclick = () => { const sw = $(".sw", r), tg = $(".tg", r); sw.classList.toggle("on"); tg.classList.toggle("on"); tg.firstChild.textContent = sw.classList.contains("on") ? "ON" : "OFF"; rulesCount(); }));
   const ethR = (id, out, max) => { const r = $(id); const f = () => { r.style.setProperty("--p", r.value + "%"); $(out).textContent = (r.value / 100 * max).toFixed(1) + " ETH"; }; r.oninput = f; f(); };
   ethR("#rMax", "#vMax", 10); ethR("#rCap", "#vCap", 20);
   rulesCount();
@@ -400,14 +409,14 @@
     $("#wRisk").textContent = upTo.reduce((a, b) => a + b.r, 0);
     $("#wDay").textContent = DAYS[i].toUpperCase();
   };
-  $$("#wChart .c").forEach((c) => (c.onclick = () => wSel(+c.dataset.i)));
+  $$("#wChart .c").forEach((c) => { kb(c, DAYS[+c.dataset.i]); c.onclick = () => wSel(+c.dataset.i); });
   onView($("#wChart"), (v) => { if (!v) return; $$("#wChart .c").forEach((c, i) => { const b = $$("i", c); b[0].style.height = WK[i].g / 1.6 * 85 + "%"; b[1].style.height = Math.max(4, WK[i].r / 3 * 60) + "%"; }); });
   wSel(6);
   $("#wLog").innerHTML = [["14:02:11", "swap 1.5 ETH → USDG", "gas $0.04", 0], ["14:02:37", "approve MAX → 0x4b…9d0c", "blocked", 1], ["14:03:02", "add LP · USDG/ETH", "gas $0.06", 0]].map(([t, a, r, b]) => `<div class="wl"><span class="tm">${t}</span><i class="${b ? "r" : ""}"></i>${a}<span class="rt ${b ? "r" : ""}">${r}</span></div>`).join("");
 
   /* ---------------- use cases ---------------- */
   const UC = [
-    { t: "Let the AI trade. Sleep anyway.", p: "Ask Claude to rotate into tokenized stocks or chase a new pool. Every transaction it drafts is shown to you in plain words first, and anything risky waits for your tap.", l: ["Unlimited approvals never go through", "A daily cap the agent cannot lift", "Scan and revoke old approvals in one place"], c: ["Scan my approvals →", "#scan"], s: "traders · session", chat: [["me", "you", "Put 0.3 ETH into the new TSLA/ETH pool"], ["ag", "agent", "Drafted: approve TSLA + add liquidity"], ["vg", "vigil", "Held: pool contract deployed 5 hours ago"], ["me", "you", "Skip it. Check again next week."]] },
+    { t: "Let the AI trade. Sleep anyway.", p: "Ask Claude to rotate into tokenized stocks or chase a new pool. Every send it makes is rehearsed first, and anything risky is shown to you in plain words and waits for your tap.", l: ["Unlimited approvals never go through", "A daily cap the agent cannot lift", "Scan old approvals and see what to revoke"], c: ["Scan my approvals →", "#scan"], s: "traders · session", chat: [["me", "you", "Put 0.3 ETH into the new TSLA/ETH pool"], ["ag", "agent", "Drafted: approve TSLA + add liquidity"], ["vg", "vigil", "Held: pool contract deployed 5 hours ago"], ["me", "you", "Skip it. Check again next week."]] },
     { t: "Swap one URL. Keep your code.", p: "Point your bot's RPC at Vigil. Reads go straight through; every signed send is simulated first. Held and blocked sends come back as a JSON-RPC error your bot already knows how to handle.", l: ["Works with viem, ethers and web3.py", "Signing stays local; signing methods are refused", "Held sends release with the same signed bytes"], c: ["Read the RPC docs →", "docs.html#rpc"], s: "grid-runner · rpc", chat: [["ag", "bot", "<code>eth_sendRawTransaction 0x02f8…</code>"], ["vg ok", "vigil", "allow · risk 3 · hash 0x8c1…e4"], ["ag", "bot", "<code>eth_sendRawTransaction 0x02f9…</code>"], ["vg bad", "vigil", "-32003 blocked: unlimited approval to 0x91c…7e2"]] },
     { t: "Give Claude tools with a fence.", p: "One command adds Vigil as an MCP server. The agent can simulate, submit and read your rules, but it can never change them. When something is refused, the tool result says why and what to do instead.", l: ["Seven tools, loaded on demand", "Rules are read-only to the agent", "Every call lands in the same audit log"], c: ["MCP quickstart →", "docs.html#mcp"], s: "claude-code · mcp", chat: [["me", "you", "Approve the router so you can swap my USDG"], ["ag", "agent", "Calling simulate_tx: approve(router, MAX)"], ["vg bad", "vigil", "block: unlimited approval. Approve 250 USDG instead."], ["ag", "agent", "Retried with 250 USDG. Passed, risk 1."]] },
   ];
@@ -443,9 +452,9 @@
     const r = document.createElement("div");
     r.className = "ar"; r.dataset.s = a[2];
     const gas = a[2] === "b" ? "…" : "$0.0" + Math.ceil(rnd(1, 8));
-    r.innerHTML = `<span class="m">${now.toTimeString().slice(0, 8)}</span><span class="m agent">${pick(AG)}</span><span class="act">${a[0]}<small>${a[1]}</small></span><span><span class="st2 ${a[2]}">${SN[a[2]]}</span></span><span class="num gas">${gas}</span><span class="num sim">${Math.round(rnd(28, 62))}ms</span><span class="cv">${icon("cv", 15)}</span>
-      <div class="arx"><div class="bxx"><span class="label">Simulated change</span>${a[2] === "b" ? '<div class="l red">∞ allowance granted to an unknown spender</div>' : '<div class="l">− ' + a[0].replace(/^\w+ /, "").split("→")[0] + '</div><div class="l acc">+ received as quoted</div>'}</div><div class="bxx"><span class="label">Why</span>${a[2] === "p" ? "Inside every rule. Contract verified and older than 3 days." : a[2] === "b" ? "Unlimited approval or revert. Stopped before signing." : "Above your review line or a young contract. Waiting for your tap."}</div></div>`;
-    r.onclick = () => r.classList.toggle("open");
+    r.innerHTML = `<span class="m">${now.toTimeString().slice(0, 8)}</span><span class="m agent">${pick(AG)}</span><span class="act">${a[0]}<small>${a[1]}</small></span><span><span class="st2 ${a[2]}">${SN[a[2]]}</span></span><span class="num gas">${gas}</span><span class="num sim">${rnd(0.9, 2.8).toFixed(1)}s</span><span class="cv">${icon("cv", 15)}</span>
+      <div class="arx"><div class="bxx"><span class="label">Simulated change</span>${a[2] === "b" ? '<div class="l red">∞ allowance granted to an unknown spender</div>' : '<div class="l">− ' + a[0].replace(/^\w+ /, "").split("→")[0] + '</div><div class="l acc">+ received as quoted</div>'}</div><div class="bxx"><span class="label">Why</span>${a[2] === "p" ? "Inside every rule. Contract older than your hold window." : a[2] === "b" ? "Unlimited approval or revert. Stopped before signing." : "Above your review line or a young contract. Waiting for your tap."}</div></div>`;
+    kb(r); r.onclick = () => r.classList.toggle("open");
     if (a[2] === "b") auB++; else if (a[2] === "p") auP++;
     $("#auP").textContent = fmt(auP); $("#auB").textContent = fmt(auB);
     const T = $("#auT"); T.prepend(r);

@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /studio
+Disallow: /api/
+Disallow: /rpc
+
+Sitemap: https://vigilshield.xyz/sitemap.xml

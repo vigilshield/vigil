@@ -1,9 +1,9 @@
 # Builds the sub-pages (docs, guides, security, terms, privacy, app shell) into site/ with the shared header and footer.
-# Run: python pages/build.py   (Python 3.12 or newer)
+# Run: py -3.13 pages/build.py   (Python 3.12 or newer; writes into site/)
 import os, re, html
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = os.path.join(ROOT, "site")
-V = "14"
+V = "18"
 O = "https://vigilshield.xyz"
 GH = "https://github.com/vigilshield/vigil"
 GH_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.11.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.34-1.29-1.7-1.29-1.7-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.7 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.68.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>'
@@ -34,7 +34,7 @@ def page(slug, title, desc, body, active="", extra_head="", scripts=("page.js",)
 <meta name="twitter:card" content="summary_large_image" />
 <link rel="icon" href="img/logo-32.png" type="image/png" sizes="32x32" />
 <link rel="apple-touch-icon" href="img/logo-180.png" />
-<link rel="preload" href="fonts/Inter-700.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="preload" href="fonts/Inter-400.woff2" as="font" type="font/woff2" crossorigin />
 <link rel="stylesheet" href="fonts.css?v={V}" />
 <link rel="stylesheet" href="vigil.css?v={V}" />
 <link rel="stylesheet" href="page.css?v={V}" />
@@ -49,7 +49,7 @@ def page(slug, title, desc, body, active="", extra_head="", scripts=("page.js",)
       <a class="btn btn-soft btn-sm" href="docs.html#quickstart"><span class="mono" style="font-size:12px">&gt;_</span> Get the endpoint</a>
       <a class="btn btn-acc btn-sm" href="/app">Open App</a>
     </div>
-    <button class="burger" id="burger" aria-label="Menu">{MENU_SVG}</button>
+    <button class="burger" id="burger" aria-label="Menu" aria-controls="mnav" aria-expanded="false">{MENU_SVG}</button>
   </div>
 </header>
 <div class="mnav" id="mnav">
@@ -139,7 +139,7 @@ DOCS = f'''
 </section>
 
 <section id="rpc"><h2>RPC proxy</h2>
-<p>Swap your RPC URL for <code>{O}/api/rpc/vgl_YOUR_KEY</code>. Reads (<code>eth_call</code>, <code>eth_getBalance</code>, <code>eth_estimateGas</code>, logs, receipts and so on) pass straight through. Every <code>eth_sendRawTransaction</code> is decoded, the signer is recovered, and the send is checked before anything is broadcast.</p>
+<p>Swap your RPC URL for <code>{O}/api/rpc/vgl_YOUR_KEY</code>. Reads (<code>eth_call</code>, <code>eth_getBalance</code>, <code>eth_estimateGas</code>, receipts and so on) pass straight through; <code>eth_getLogs</code> passes for ranges up to 10,000 blocks (or one <code>blockHash</code>). Every <code>eth_sendRawTransaction</code> is decoded, the signer is recovered, and the send is checked before anything is broadcast.</p>
 {code("ts", f'import {{ createWalletClient, http }} from "viem";\n\nconst wallet = createWalletClient({{\n  account,\n  chain: robinhoodChain, // id 4663\n  transport: http("{O}/api/rpc/vgl_YOUR_KEY"),\n}});')}
 {code("python", f'from web3 import Web3\n\nw3 = Web3(Web3.HTTPProvider("{O}/api/rpc/vgl_YOUR_KEY"))\ntx_hash = w3.eth.send_raw_transaction(signed.raw_transaction)')}
 <h3>When a send is held or blocked</h3>
@@ -178,7 +178,7 @@ DOCS = f'''
 <ul>
 <li>A simulation shows what a transaction does against the head block. State can change between the check and inclusion; a price can move or a pool can drain.</li>
 <li>Vigil reads behaviour, not intent. A malicious contract that behaves well on the fork and badly later will not be caught by one replay.</li>
-<li>Held sends are kept for 24 hours. A held send uses its nonce, so later sends from the same wallet wait behind it until you release or reject it.</li>
+<li>Held sends are kept for 24 hours. A held send uses its nonce, so later sends from the same wallet wait behind it until you release or reject it. After a reject that nonce is still unused: have the agent re-sign a transaction with the same nonce (or a zero-value self-send) to unblock the wallet.</li>
 <li>The service is in beta and free. There is no SLA yet.</li>
 </ul>
 <p>The engine is open source: <a href="{GH}" target="_blank" rel="noopener">github.com/vigilshield/vigil</a>.</p>
@@ -257,7 +257,7 @@ SECURITY = f'''
 <ul>
 <li>TLS everywhere, HSTS and a strict content security policy on the site.</li>
 <li>Rate limits on every public route.</li>
-<li>The engine is small and dependency-free: plain Node.js with no third-party packages, so there is no package supply chain to poison.</li>
+<li>The firewall engine is small and dependency-free: plain Node.js with no third-party packages, so there is no package supply chain to poison there. The separate owner panel for the token settings uses ethers.js, pinned to an exact version.</li>
 <li>All of it is open source at <a href="{GH}" target="_blank" rel="noopener">github.com/vigilshield/vigil</a>.</li>
 </ul>
 </section>
@@ -324,7 +324,7 @@ APP = '''<main class="wrap app" id="app">
     <p>Sign in with the wallet that owns your AI agent. You will sign a free message; it cannot move funds.</p>
     <button class="btn btn-acc btn-lg" id="connect">Connect wallet</button>
     <div class="err" id="gerr"></div>
-    <small>Works with any browser wallet (MetaMask, Rabby, Coinbase Wallet…). Vigil never asks for a key or seed phrase.</small>
+    <small>Works with regular (EOA) browser wallets: MetaMask, Rabby, Coinbase Wallet extension. Smart-contract wallets are not supported yet. Vigil never asks for a key or seed phrase.</small>
   </div>
   <div id="dash" hidden>
     <div class="ahead"><h1>Dashboard</h1><span class="addr" id="who"></span><button class="btn btn-soft btn-sm" id="logout">Sign out</button></div>
@@ -336,23 +336,24 @@ APP = '''<main class="wrap app" id="app">
     </div>
     <div class="grid2">
       <div>
-        <div class="panel"><h2>Held for you <span class="label">release or reject</span></h2><div class="list" id="held"></div></div>
+        <div class="panel"><h2>Held for you <span class="label">release or reject</span></h2><div class="err perr" id="herr" role="status" style="margin:0"></div><div class="list" id="held"></div></div>
         <div class="panel"><h2>Activity <span class="label">newest first</span></h2><div class="list act" id="activity"></div></div>
       </div>
       <div>
         <div class="panel"><h2>Agent keys</h2>
           <div class="list" id="keys"></div>
-          <div class="row"><input class="in" id="klabel" placeholder="label, e.g. trading-bot" maxlength="40" style="flex:1" /><button class="btn btn-acc btn-sm" id="mkkey">New key</button></div>
+          <div class="row"><input class="in" id="klabel" aria-label="Key label" placeholder="label, e.g. trading-bot" maxlength="40" style="flex:1" /><button class="btn btn-acc btn-sm" id="mkkey">New key</button></div>
+          <div class="err perr" id="kerr" role="status" style="margin:0"></div>
           <div id="newkey"></div>
         </div>
         <div class="panel"><h2>Rules</h2>
-          <div class="f"><div>Per-send cap<small>ETH; above this a send is held. 0 = off</small></div><input class="in" id="rMax" /></div>
-          <div class="f"><div>Daily cap<small>ETH out in a rolling 24 h; past it, blocked</small></div><input class="in" id="rCap" /></div>
-          <div class="f"><div>Hold young contracts<small>hours since deploy; 0 = off</small></div><input class="in" id="rHold" /></div>
-          <div class="f"><div>Block unlimited approvals<small>allowlisted spenders are exempt</small></div><label class="tg"><input type="checkbox" id="rUnl" /><span></span></label></div>
-          <div class="f"><div>Allowlist only<small>hold anything sent to a target not listed</small></div><label class="tg"><input type="checkbox" id="rOnly" /><span></span></label></div>
-          <div style="margin-top:10px"><span class="label">Allowlist</span><textarea class="in" id="rList" placeholder="one address per line" style="margin-top:8px"></textarea></div>
-          <div class="row"><button class="btn btn-acc btn-sm" id="save">Save rules</button><span class="err" id="rerr" style="margin:0"></span></div>
+          <div class="f"><div>Per-send cap<small>ETH; above this a send is held. 0 = off</small></div><input class="in" id="rMax" inputmode="decimal" aria-label="Per-send cap in ETH" /></div>
+          <div class="f"><div>Daily cap<small>ETH out in a rolling 24 h; past it, blocked</small></div><input class="in" id="rCap" inputmode="decimal" aria-label="Daily cap in ETH" /></div>
+          <div class="f"><div>Hold young contracts<small>hours since deploy; 0 = off</small></div><input class="in" id="rHold" inputmode="numeric" aria-label="Hold young contracts, hours" /></div>
+          <div class="f"><div>Block unlimited approvals<small>allowlisted spenders are exempt</small></div><label class="tg"><input type="checkbox" id="rUnl" aria-label="Block unlimited approvals" /><span></span></label></div>
+          <div class="f"><div>Allowlist only<small>hold anything sent to a target not listed</small></div><label class="tg"><input type="checkbox" id="rOnly" aria-label="Allowlist only" /><span></span></label></div>
+          <div style="margin-top:10px"><span class="label">Allowlist</span><textarea class="in" id="rList" aria-label="Allowlist, one address per line" placeholder="one address per line" style="margin-top:8px"></textarea></div>
+          <div class="row"><button class="btn btn-acc btn-sm" id="save">Save rules</button><span class="err" id="rerr" role="status" style="margin:0"></span></div>
         </div>
         <div class="panel"><h2>Connect your agent</h2><p style="color:var(--body);font-size:14px;line-height:1.6">Use your key with MCP, the RPC proxy or REST. Copy-paste setup is in the <a href="docs.html#quickstart" style="color:var(--accent-2)">docs</a>.</p></div>
       </div>

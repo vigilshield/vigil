@@ -1,5 +1,5 @@
 // Minimal Ethereum crypto with no dependencies: keccak256, secp256k1 public-key recovery, RLP, and
-// decoding of signed transactions (legacy / EIP-155, EIP-2930, EIP-1559). Only what the firewall needs:
+// strict decoding of signed transactions (legacy / EIP-155, EIP-2930, EIP-1559). Only what the firewall needs:
 // it never signs anything and never sees a private key.
 
 /* ---------------- bytes ---------------- */
@@ -67,7 +67,9 @@ export function recoverAddress(hash, r, s, recId) {
   if ((y & 1n) !== BigInt(recId & 1)) y = P - y;
   const z = toBig(hash), ri = inv(r, N);
   const sR = jMul([x, y], s), zG = jMul(G, mod(z, N)), neg = [zG[0], mod(-zG[1]), zG[2]];
-  const Q = toAffine(jMul(toAffine(jAdd(sR, neg)), ri));
+  const D = jAdd(sR, neg); if (!D[2]) return null; // s·R = z·G: the key would be the point at infinity
+  const Qj = jMul(toAffine(D), ri); if (!Qj[2]) return null;
+  const Q = toAffine(Qj);
   return bytesToHex(keccak256(concat(bigTo32(Q[0]), bigTo32(Q[1]))).slice(12));
 }
 
@@ -81,16 +83,21 @@ export function recoverPersonal(message, sigHex) {
 
 /* ---------------- RLP ---------------- */
 // decode keeps each item's raw encoding (.raw) so signing payloads can be rebuilt byte for byte
-export function rlpDecode(b, i = 0) {
+// strict: every item must fit inside its parent, lengths must be canonical, nesting is capped
+export function rlpDecode(b, i = 0, depth = 0, limit = b.length) {
+  if (i >= limit) throw new Error("bad rlp: truncated");
+  if (depth > 16) throw new Error("bad rlp: nested too deep");
   const f = b[i];
+  const longLen = (ll) => { if (i + 1 + ll > limit || b[i + 1] === 0) throw new Error("bad rlp: length"); const n = Number(toBig(b.slice(i + 1, i + 1 + ll))); if (n < 56) throw new Error("bad rlp: non-canonical length"); return n; };
+  const fit = (end) => { if (end > limit) throw new Error("bad rlp: item runs past its end"); return end; };
   if (f < 0x80) return { v: b.slice(i, i + 1), raw: b.slice(i, i + 1), end: i + 1 };
-  if (f < 0xb8) { const n = f - 0x80; return { v: b.slice(i + 1, i + 1 + n), raw: b.slice(i, i + 1 + n), end: i + 1 + n }; }
-  if (f < 0xc0) { const ll = f - 0xb7, n = Number(toBig(b.slice(i + 1, i + 1 + ll))); return { v: b.slice(i + 1 + ll, i + 1 + ll + n), raw: b.slice(i, i + 1 + ll + n), end: i + 1 + ll + n }; }
+  if (f < 0xb8) { const n = f - 0x80, end = fit(i + 1 + n); if (n === 1 && b[i + 1] < 0x80) throw new Error("bad rlp: non-canonical byte"); return { v: b.slice(i + 1, end), raw: b.slice(i, end), end }; }
+  if (f < 0xc0) { const ll = f - 0xb7, n = longLen(ll), end = fit(i + 1 + ll + n); return { v: b.slice(i + 1 + ll, end), raw: b.slice(i, end), end }; }
   let start, end;
-  if (f < 0xf8) { start = i + 1; end = start + (f - 0xc0); } else { const ll = f - 0xf7; start = i + 1 + ll; end = start + Number(toBig(b.slice(i + 1, i + 1 + ll))); }
+  if (f < 0xf8) { start = i + 1; end = fit(start + (f - 0xc0)); } else { const ll = f - 0xf7; start = i + 1 + ll; end = fit(start + longLen(ll)); }
   const items = []; let j = start;
-  while (j < end) { const it = rlpDecode(b, j); items.push(it); j = it.end; }
-  if (j !== end || end > b.length) throw new Error("bad rlp");
+  while (j < end) { const it = rlpDecode(b, j, depth + 1, end); items.push(it); j = it.end; }
+  if (j !== end) throw new Error("bad rlp");
   return { v: items, raw: b.slice(i, end), end, list: true };
 }
 const lenHeader = (n, base) => { if (n < 56) return new Uint8Array([base + n]); const h = hexToBytes(n.toString(16)); return concat(new Uint8Array([base + 55 + h.length]), h); };
@@ -100,25 +107,40 @@ const rlpInt = (n) => rlpBytes(n === 0n ? new Uint8Array(0) : hexToBytes(n.toStr
 
 /* ---------------- signed transactions ---------------- */
 // → { type, chainId, nonce, to, value, data, gas, from, hash }
+export const MAX_RAW_TX_BYTES = 32 * 1024;
+const HALF_N = N >> 1n;
 export function decodeSignedTx(rawHex) {
-  const raw = hexToBytes(rawHex); if (!raw.length) throw new Error("empty transaction");
+  if (typeof rawHex !== "string" || !/^0x([0-9a-fA-F]{2})+$/.test(rawHex)) throw new Error("transaction must be 0x-prefixed hex with whole bytes");
+  if (rawHex.length - 2 > MAX_RAW_TX_BYTES * 2) throw new Error(`transaction is over ${MAX_RAW_TX_BYTES / 1024} KB`);
+  const raw = hexToBytes(rawHex);
   const typed = raw[0] < 0x7f, type = typed ? raw[0] : 0;
+  if (typed && type === 0) throw new Error("unsupported transaction type 0x00");
+  if (typed && type !== 1 && type !== 2) throw new Error("unsupported transaction type " + type);
   const top = rlpDecode(raw, typed ? 1 : 0); if (!top.list) throw new Error("not a transaction");
-  const f = top.v, val = (k) => toBig(f[k].v), addr = (k) => (f[k].v.length ? bytesToHex(f[k].v) : null);
+  if (top.end !== raw.length) throw new Error("trailing bytes after the transaction");
+  const f = top.v;
+  const str = (k) => { if (!f[k] || f[k].list) throw new Error("bad transaction field"); return f[k].v; };
+  const val = (k) => { const b = str(k); if (b.length > 32 || (b.length && b[0] === 0)) throw new Error("bad integer field"); return toBig(b); };
+  const addr = (k) => { const b = str(k); if (b.length !== 0 && b.length !== 20) throw new Error("bad address field"); return b.length ? bytesToHex(b) : null; };
+  const data = (k) => bytesToHex(str(k));
   let tx, payload, recId;
   if (type === 0) {
     if (f.length !== 9) throw new Error("bad legacy transaction");
-    const v = val(6); tx = { nonce: val(0), gas: val(2), to: addr(3), value: val(4), data: bytesToHex(f[5].v), gasPrice: val(1) };
+    const v = val(6); tx = { nonce: val(0), gas: val(2), to: addr(3), value: val(4), data: data(5), gasPrice: val(1) };
     if (v >= 35n) { tx.chainId = (v - 35n) / 2n; recId = Number((v - 35n) % 2n); payload = rlpList([...f.slice(0, 6).map((x) => x.raw), rlpInt(tx.chainId), rlpInt(0n), rlpInt(0n)]); }
-    else { tx.chainId = null; recId = Number(v - 27n); payload = rlpList(f.slice(0, 6).map((x) => x.raw)); }
+    else if (v === 27n || v === 28n) { tx.chainId = null; recId = Number(v - 27n); payload = rlpList(f.slice(0, 6).map((x) => x.raw)); }
+    else throw new Error("bad signature v");
     tx.r = val(7); tx.s = val(8);
-  } else if (type === 1 || type === 2) {
+  } else {
     const k = type === 1 ? 8 : 9; if (f.length !== k + 3) throw new Error("bad typed transaction");
-    tx = type === 1 ? { chainId: val(0), nonce: val(1), gasPrice: val(2), gas: val(3), to: addr(4), value: val(5), data: bytesToHex(f[6].v) }
-                    : { chainId: val(0), nonce: val(1), maxPriorityFeePerGas: val(2), maxFeePerGas: val(3), gas: val(4), to: addr(5), value: val(6), data: bytesToHex(f[7].v) };
-    recId = Number(val(k)); tx.r = val(k + 1); tx.s = val(k + 2);
+    if (!f[k - 1].list) throw new Error("bad access list");
+    tx = type === 1 ? { chainId: val(0), nonce: val(1), gasPrice: val(2), gas: val(3), to: addr(4), value: val(5), data: data(6) }
+                    : { chainId: val(0), nonce: val(1), maxPriorityFeePerGas: val(2), maxFeePerGas: val(3), gas: val(4), to: addr(5), value: val(6), data: data(7) };
+    const yp = val(k); if (yp > 1n) throw new Error("bad signature y parity");
+    recId = Number(yp); tx.r = val(k + 1); tx.s = val(k + 2);
     payload = concat(new Uint8Array([type]), rlpList(f.slice(0, k).map((x) => x.raw)));
-  } else throw new Error("unsupported transaction type " + type);
+  }
+  if (tx.s > HALF_N) throw new Error("bad signature: high s (EIP-2)");
   tx.type = type;
   tx.from = recoverAddress(keccak256(payload), tx.r, tx.s, recId);
   if (!tx.from) throw new Error("bad signature");
