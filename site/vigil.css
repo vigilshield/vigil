@@ -698,3 +698,5 @@ input[type=range]::-webkit-slider-thumb{background:#fbf3ee;border-color:#3e2b25}
 .brand img,.cr.hd img{object-fit:cover;box-shadow:0 0 0 1px rgba(255,122,47,.25),0 0 18px -4px rgba(255,90,31,.55)}
 .tkh{display:flex;align-items:center;gap:16px}
 .tkh img{width:58px;height:58px;border-radius:14px;box-shadow:0 0 0 1px rgba(255,122,47,.3),0 0 34px -6px rgba(255,90,31,.8)}
+.tk .side a.buy{background:linear-gradient(180deg,#FF7A2F,#E0300A);border-color:#E0300A;color:#fff;font-weight:600}
+.tk .burnline{margin:10px 0 0;font-family:var(--mono);font-size:13px;color:#FFC247}

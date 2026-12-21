@@ -601,14 +601,18 @@
   $$("#qa .q button").forEach((b) => (b.onclick = () => b.parentElement.classList.toggle("open")));
 })();
 
-/* $VIGIL contract + X handle: edit token.json at launch, nothing else */
+/* $VIGIL contract, X handle, Buy link and burns: set in /studio (served at /api/token); site/token.json is the fallback */
 (async () => {
-  let t;
-  try { t = await (await fetch("token.json?t=" + Date.now(), { cache: "no-store" })).json(); } catch { return; }
+  const get = async (u) => { try { const r = await fetch(u, { cache: "no-store" }); return r.ok ? await r.json() : null; } catch { return null; } };
+  const t = (await get("/api/token")) || (await get("token.json?t=" + Date.now())) || {};
   const ca = /^0x[0-9a-fA-F]{40}$/.test(t.ca || "") ? t.ca : "";
   const x = /^[A-Za-z0-9_]{1,15}$/.test(t.x || "") ? t.x : "";
+  const buy = /^https:\/\/[^\s"'<>]{4,300}$/.test(t.buy || "") ? t.buy : "";
+  const sym = /^[A-Z0-9]{1,12}$/.test(t.symbol || "") ? t.symbol : "VIGIL";
+  const fmt = (n) => Number(n).toLocaleString("en-US", { maximumFractionDigits: 0 });
+  const txt = document.getElementById("caText"), side = document.querySelector(".tk .side");
   if (ca) {
-    const txt = document.getElementById("caText"), btn = document.getElementById("caCopy"), ex = document.getElementById("caExplorer");
+    const btn = document.getElementById("caCopy"), ex = document.getElementById("caExplorer");
     if (txt) { txt.textContent = ca; txt.title = ca; }
     if (btn) {
       btn.disabled = false;
@@ -618,6 +622,16 @@
       };
     }
     if (ex) { ex.href = "https://explorer.mainnet.chain.robinhood.com/token/" + ca; ex.classList.remove("soon"); }
+    if (buy && side && !document.getElementById("tkBuy")) {
+      const a = document.createElement("a"); a.id = "tkBuy"; a.className = "buy"; a.href = buy; a.target = "_blank"; a.rel = "noopener"; a.textContent = "Buy $" + sym;
+      side.insertBefore(a, side.firstChild);
+    }
+    const burned = t.burned && +t.burned.total > 0 ? t.burned : null;
+    if (burned && txt && !document.getElementById("tkBurn")) {
+      const p = document.createElement("p"); p.id = "tkBurn"; p.className = "burnline";
+      p.textContent = "Burned: " + fmt(burned.total) + " $" + sym + (burned.pctOfSupply != null ? " (" + burned.pctOfSupply.toFixed(2) + "% of supply)" : "");
+      txt.closest(".ca").insertAdjacentElement("afterend", p);
+    }
   }
   if (x) {
     const url = "https://x.com/" + x, a = document.getElementById("tkX");
