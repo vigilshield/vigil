@@ -10,6 +10,9 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PORT = +(process.env.PORT || 5970);
 const HOST = process.env.HOST || "127.0.0.1";
 const RPC_URL = process.env.RPC_URL || "https://rpc.mainnet.chain.robinhood.com";
+// optional archive node (keeps old state): used only to date contracts, so the young-contract hold covers the whole
+// window instead of the ~10 minutes of state the public RPC keeps. Everything else stays on RPC_URL.
+const ARCHIVE_RPC_URL = process.env.ARCHIVE_RPC_URL || "";
 const SITE = path.resolve(process.env.SITE_DIR || path.join(HERE, "..", "site"));
 export const CHAIN_ID = 4663;
 
@@ -51,8 +54,8 @@ function pump() {
   }
 }
 const isRateLimit = (e) => /rate limit|too many requests|429|fetch failed|timeout|aborted|ECONNRESET/i.test(e.message || "");
-async function rpcOnce(method, params) {
-  const r = await fetch(RPC_URL, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: ++rpcId, method, params }), signal: AbortSignal.timeout(25000) });
+async function rpcOnce(method, params, url = RPC_URL) {
+  const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: ++rpcId, method, params }), signal: AbortSignal.timeout(25000) });
   if (r.status === 429) throw new Error("Too Many Requests");
   const j = await r.json();
   if (j.error) { const e = new Error(j.error.message || "rpc error"); e.code = j.error.code; throw e; }
@@ -182,6 +185,12 @@ for (const sig of ["SIGINT", "SIGTERM"]) process.on(sig, () => { for (const fn o
 // search narrows to the window, and a contract that already has code at the window's oldest block is reported as a
 // lower bound (min: true), i.e. "older than the history this RPC keeps". An archive RPC (RPC_URL) gives exact ages.
 const BORN_MAX = 50_000, PRUNED = /historical state|not available|missing trie node|pruned|header not found/i;
+// eth_getCode at a block: on the archive node when one is set (falls back to RPC_URL if it fails)
+async function codeAt(addr, block) {
+  if (ARCHIVE_RPC_URL) { try { return await rpcOnce("eth_getCode", [addr, hex(block)], ARCHIVE_RPC_URL); } catch (e) { if (!archiveWarned) { archiveWarned = true; console.error("archive rpc failed, using RPC_URL:", e.message); } } }
+  return rpc("eth_getCode", [addr, hex(block)]);
+}
+let archiveWarned = false;
 let prunedBelow = 0; // every block under this one is known to be outside the retained state (pruned stays pruned)
 export async function bornInfo(token, head) {
   if (idx.born[token] != null) return { block: idx.born[token], min: false };
@@ -189,14 +198,14 @@ export async function bornInfo(token, head) {
   // fast path: one read at the oldest block known to still have state settles every contract older than that
   if (prunedBelow > 0 && prunedBelow < head) {
     const at = prunedBelow + 64; // a little margin: the window keeps moving forward
-    try { const c = await rpc("eth_getCode", [token, hex(at)]); if (c && c !== "0x") return { block: at, min: true }; lo = at + 1; bornAfterProbe = true; }
+    try { const c = await codeAt(token, at); if (c && c !== "0x") return { block: at, min: true }; lo = at + 1; bornAfterProbe = true; }
     catch (e) { if (!PRUNED.test(e.message || "")) throw e; prunedBelow = at + 1; lo = floor = at + 1; }
   }
   while (lo < hi) {
     const mid = Math.floor((lo + hi) / 2);
     let c;
     if (mid < prunedBelow) { lo = floor = mid + 1; continue; }
-    try { c = await rpc("eth_getCode", [token, hex(mid)]); }
+    try { c = await codeAt(token, mid); }
     catch (e) { if (PRUNED.test(e.message || "")) { lo = floor = mid + 1; prunedBelow = Math.max(prunedBelow, lo); continue; } throw e; }
     if (c && c !== "0x") hi = mid; else lo = mid + 1;
   }

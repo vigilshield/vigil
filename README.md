@@ -3,6 +3,7 @@
 <p align="center">
   <a href="https://vigilshield.xyz"><img src="https://img.shields.io/badge/site-vigilshield.xyz-FF5A1F?style=flat-square" alt="site"></a>
   <a href="https://vigilshield.xyz/docs.html"><img src="https://img.shields.io/badge/docs-read-FFC247?style=flat-square" alt="docs"></a>
+  <a href="https://x.com/VigilOnRH"><img src="https://img.shields.io/badge/X-@VigilOnRH-000000?style=flat-square&logo=x" alt="X"></a>
   <img src="https://img.shields.io/badge/status-beta-FFC247?style=flat-square" alt="beta">
   <img src="https://img.shields.io/badge/chain-Robinhood%20Chain%204663-1a1210?style=flat-square" alt="Robinhood Chain">
   <img src="https://img.shields.io/badge/dependencies-0-1a1210?style=flat-square" alt="zero dependencies">
@@ -14,7 +15,7 @@
 A pre-sign firewall between an AI agent and Robinhood Chain (chain 4663). Every send the agent makes is
 replayed on a fork of the live chain first, then **allowed**, **held for you**, or **blocked**, with the reason in plain words.
 
-- **Live:** https://vigilshield.xyz · **App:** https://vigilshield.xyz/app · **Docs:** https://vigilshield.xyz/docs.html
+- **Live:** https://vigilshield.xyz · **App:** https://vigilshield.xyz/app · **Docs:** https://vigilshield.xyz/docs.html · **X:** https://x.com/VigilOnRH
 - **Status:** beta, free while in beta. Site, approval scan and firewall v1 are running: fork simulation (`eth_simulateV1`),
   verdicts, owner rules, held sends (24 h), activity log, MCP server, RPC proxy and REST API, and the app
   (sign in with a wallet signature, agent keys, rules, held queue).

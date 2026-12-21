@@ -3,9 +3,11 @@
 import os, re, html
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = os.path.join(ROOT, "site")
-V = "19"
+V = "20"
 O = "https://vigilshield.xyz"
 GH = "https://github.com/vigilshield/vigil"
+XURL = "https://x.com/VigilOnRH"
+X_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.24 2.25h3.31l-7.23 8.26 8.5 11.24h-6.65l-5.21-6.82-5.97 6.82H1.68l7.73-8.84L1.25 2.25h6.83l4.71 6.23zm-1.16 17.52h1.83L7.08 4.13H5.12z"/></svg>'
 GH_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.11.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.34-1.29-1.7-1.29-1.7-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.7 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.68.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>'
 MENU_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>'
 
@@ -32,6 +34,7 @@ def page(slug, title, desc, body, active="", extra_head="", scripts=("page.js",)
 <meta name="twitter:image" content="{O}/img/og.jpg" />
 <link rel="canonical" href="{O}/{slug}" />
 <meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:site" content="@VigilOnRH" />
 <link rel="icon" href="img/logo-32.png" type="image/png" sizes="32x32" />
 <link rel="apple-touch-icon" href="img/logo-180.png" />
 <link rel="preload" href="fonts/Inter-400.woff2" as="font" type="font/woff2" crossorigin />
@@ -45,6 +48,7 @@ def page(slug, title, desc, body, active="", extra_head="", scripts=("page.js",)
     <a class="brand" href="/"><img src="img/logo-256.png" alt="" />vigil</a>
     <nav class="nav-links">{nav}</nav>
     <div class="nav-cta">
+      <a class="btn btn-soft btn-sm gh" href="{XURL}" target="_blank" rel="noopener" aria-label="Vigil on X">{X_SVG}</a>
       <a class="btn btn-soft btn-sm gh" href="{GH}" target="_blank" rel="noopener" aria-label="Vigil on GitHub">{GH_SVG}</a>
       <a class="btn btn-soft btn-sm" href="docs.html#quickstart"><span class="mono" style="font-size:12px">&gt;_</span> Get the endpoint</a>
       <a class="btn btn-acc btn-sm" href="/app">Open App</a>
@@ -53,7 +57,7 @@ def page(slug, title, desc, body, active="", extra_head="", scripts=("page.js",)
   </div>
 </header>
 <div class="mnav" id="mnav">
-  <a href="/#how">How it works</a><a href="/#scan">Approval scan</a><a href="docs.html">Docs</a><a href="learn.html">Guides</a><a href="{GH}" target="_blank" rel="noopener">GitHub</a>
+  <a href="/#how">How it works</a><a href="/#scan">Approval scan</a><a href="docs.html">Docs</a><a href="learn.html">Guides</a><a href="{XURL}" target="_blank" rel="noopener">X</a><a href="{GH}" target="_blank" rel="noopener">GitHub</a>
   <a class="btn btn-dark btn-lg" href="/app">Open App</a>
 </div>
 {body}
@@ -63,7 +67,7 @@ def page(slug, title, desc, body, active="", extra_head="", scripts=("page.js",)
       <div><a class="brand" href="/"><img src="img/logo-256.png" alt="" />vigil</a><p>A pre-sign guard between your AI agent and Robinhood Chain. Every trade rehearsed before you sign.</p></div>
       <div><h6>PRODUCT</h6><ul><li><a href="/app">Open app</a></li><li><a href="/#scan">Approval scan</a></li><li><a href="/#guard">Live guard</a></li><li><a href="/#roadmap">Roadmap</a></li></ul></div>
       <div><h6>DEVELOPERS</h6><ul><li><a href="docs.html">Docs</a></li><li><a href="docs.html#mcp">MCP quickstart</a></li><li><a href="docs.html#rpc">RPC proxy</a></li><li><a href="docs.html#rest">REST API</a></li></ul></div>
-      <div><h6>RESOURCES</h6><ul><li><a href="{GH}" target="_blank" rel="noopener">GitHub</a></li><li><a href="learn.html">Guides</a></li><li><a href="security.html">Security</a></li><li><a href="terms.html">Terms</a></li><li><a href="privacy.html">Privacy</a></li></ul></div>
+      <div><h6>RESOURCES</h6><ul><li><a href="{GH}" target="_blank" rel="noopener">GitHub</a></li><li><a href="{XURL}" target="_blank" rel="noopener">X / Twitter</a></li><li><a href="learn.html">Guides</a></li><li><a href="security.html">Security</a></li><li><a href="terms.html">Terms</a></li><li><a href="privacy.html">Privacy</a></li></ul></div>
     </div>
     <div class="fb"><span>© 2026 Vigil · <a href="{O}/">vigilshield.xyz</a> · Not affiliated with Robinhood Markets, Inc.</span><span>Simulation lowers risk; it cannot remove it.</span></div>
   </div>
