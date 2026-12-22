@@ -1,4 +1,4 @@
-<p align="center"><img src="site/img/og.jpg" alt="Vigil: a dry run for every trade your AI makes" width="100%"></p>
+<p align="center"><img src=".github/media/banner.png" alt="Vigil: a transaction firewall for AI agents on Robinhood Chain" width="100%"></p>
 
 <p align="center">
   <a href="https://vigilshield.xyz"><img src="https://img.shields.io/badge/site-vigilshield.xyz-FF5A1F?style=flat-square" alt="site"></a>
@@ -10,7 +10,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-1a1210?style=flat-square" alt="MIT"></a>
 </p>
 
-# Vigil
+<h1><img src=".github/media/logo.png" alt="" width="40" align="center">&nbsp;Vigil</h1>
 
 A pre-sign firewall between an AI agent and Robinhood Chain (chain 4663). Every send the agent makes is
 replayed on a fork of the live chain first, then **allowed**, **held for you**, or **blocked**, with the reason in plain words.
