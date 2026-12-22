@@ -689,6 +689,15 @@
       };
     }
     if (ex) { ex.href = "https://robinhoodchain.blockscout.com/token/" + ca; ex.classList.remove("soon"); }
+    // the top bar points buyers straight to the official card (CA, Copy, Buy) instead of the product pitch
+    const bar = document.querySelector(".bar a");
+    if (bar) {
+      bar.href = "#token";
+      const up = bar.querySelector(".up"), nm = bar.querySelector(".nm"), tx = bar.querySelector(".tx");
+      if (up) up.textContent = "$" + sym + " is live";
+      if (nm) nm.textContent = "$" + sym; // phones hide .up: the ticker still shows here
+      if (tx) tx.textContent = "CA " + ca.slice(0, 6) + "…" + ca.slice(-4) + (buy ? " · Copy / Buy" : " · Copy");
+    }
     if (buy && side && !document.getElementById("tkBuy")) {
       const a = document.createElement("a"); a.id = "tkBuy"; a.className = "buy"; a.href = buy; a.target = "_blank"; a.rel = "noopener"; a.textContent = "Buy $" + sym;
       side.insertBefore(a, side.firstChild);
