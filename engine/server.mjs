@@ -107,7 +107,7 @@ const DATA = path.resolve(process.env.DATA_DIR || path.join(HERE, "data"));
 const IDX_FILE = path.join(DATA, "approvals.json");
 const RECENT = +(process.env.RECENT_BLOCKS || 500_000); // how far back the rolling index reaches
 const TOP_TOKENS = +(process.env.SCAN_TOKENS || 20);
-const SCAN_BUDGET_MS = +(process.env.SCAN_BUDGET_MS || 25_000);
+const SCAN_BUDGET_MS = +(process.env.SCAN_BUDGET_MS || 20_000);
 const idx = { lo: null, hi: null, owners: {}, tokens: {}, born: {}, first: {} };
 try { Object.assign(idx, JSON.parse(fs.readFileSync(IDX_FILE, "utf8"))); } catch {}
 idx.first ||= {};
