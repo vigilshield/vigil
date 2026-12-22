@@ -108,8 +108,9 @@ const IDX_FILE = path.join(DATA, "approvals.json");
 const RECENT = +(process.env.RECENT_BLOCKS || 500_000); // how far back the rolling index reaches
 const TOP_TOKENS = +(process.env.SCAN_TOKENS || 20);
 const SCAN_BUDGET_MS = +(process.env.SCAN_BUDGET_MS || 25_000);
-const idx = { lo: null, hi: null, owners: {}, tokens: {}, born: {} };
+const idx = { lo: null, hi: null, owners: {}, tokens: {}, born: {}, first: {} };
 try { Object.assign(idx, JSON.parse(fs.readFileSync(IDX_FILE, "utf8"))); } catch {}
+idx.first ||= {};
 let idxDirty = false, idxTick = 0;
 function idxSave() {
   if (!idxDirty) return;
@@ -132,22 +133,58 @@ function idxAdd(logs) {
     idxDirty = true;
   }
 }
-const isTooMany = (e) => /exceeds limit|too many|response size|query returned more/i.test(e.message);
-// all Approval logs in [from, to], splitting the window whenever the RPC says it holds too many
-async function logsRange(filter, from, to, prio) {
+// the window holds too much, or is too slow to search (old ranges answer "log query timed out"): split it.
+// "Too Many Requests" is a rate limit, not a big window: splitting would only make more requests.
+const isTooMany = (e) => !/too many requests/i.test(e.message) && /exceeds limit|too many|response size|query returned more|timed out/i.test(e.message);
+const overBudget = (deadline) => { if (deadline && Date.now() > deadline) throw Object.assign(new Error("scan time budget used up"), { budget: true }); };
+// all Approval logs in [from, to], splitting the window whenever the RPC says it holds too many;
+// with a deadline, gives up (error.budget) once it has passed instead of retrying on
+async function logsRange(filter, from, to, prio, deadline) {
   for (let tries = 0; ; tries++) {
+    overBudget(deadline);
     try { return await rpc("eth_getLogs", [{ ...filter, fromBlock: hex(from), toBlock: hex(to) }], prio); }
     catch (e) {
       if (isTooMany(e) && to > from) {
         const mid = Math.floor((from + to) / 2);
-        return (await logsRange(filter, from, mid, prio)).concat(await logsRange(filter, mid + 1, to, prio));
+        return (await logsRange(filter, from, mid, prio, deadline)).concat(await logsRange(filter, mid + 1, to, prio, deadline));
       }
-      if (tries > 4) throw e;
+      if (tries > (deadline ? 1 : 4)) throw e;
       await new Promise((r) => setTimeout(r, 800 * (tries + 1)));
     }
   }
 }
 const ALL_APPROVALS = { topics: [[T_APPROVAL, T_APPROVAL_ALL]] };
+/* Where a token's Approval history starts. The pruned public RPC cannot date a contract older than ~10 minutes, so a
+   scan would otherwise search every 10M-block window back to block 0 for each busy token (about 15 windows, more when
+   old windows time out and split) and run into the rate limit. Instead the indexer learns, once per busy token, the
+   oldest 10M window that holds any Approval log of it; scans start there. Kept in approvals.json. */
+const FIRST_SPAN = 10_000_000;
+// true when [from, to] holds at least one log for the filter; a window too big or too slow to search is split
+async function anyLogs(filter, from, to, prio) {
+  try { const r = await rpc("eth_getLogs", [{ ...filter, fromBlock: hex(from), toBlock: hex(to) }], prio); return r.length > 0; }
+  catch (e) {
+    if (/exceeds limit|query returned more|response size/i.test(e.message) && !/too many requests/i.test(e.message)) return true; // too many logs: certainly not empty
+    if (isTooMany(e) && to > from) { const mid = Math.floor((from + to) / 2); return (await anyLogs(filter, from, mid, prio)) || anyLogs(filter, mid + 1, to, prio); }
+    throw e;
+  }
+}
+// key "token:type"; the RPC allows the 10M span only with one value per topic position, so one event type per query
+async function learnFirst(key, head) {
+  const [token, type] = key.split(":"), topics = [type === "operator" ? T_APPROVAL_ALL : T_APPROVAL];
+  for (let from = 0; from <= head; from += FIRST_SPAN) {
+    if (await anyLogs({ address: token, topics }, from, Math.min(head, from + FIRST_SPAN - 1), "low")) { idx.first[key] = from; idxDirty = true; return; }
+  }
+  idx.first[key] = Math.max(0, head - FIRST_SPAN); idxDirty = true; // no such log anywhere: only recent ones can exist
+}
+async function learnBusyTokens(head, max) {
+  const busy = Object.entries(idx.tokens).sort((a, b) => b[1] - a[1]).slice(0, TOP_TOKENS).map(([k]) => k);
+  let n = 0;
+  for (const key of busy) {
+    if (idx.first[key] != null) continue;
+    try { await learnFirst(key, head); } catch (e) { console.error("first", key, e.message); return; }
+    if (++n >= max) return;
+  }
+}
 export const idxStatus = () => ({ indexedFrom: idx.lo, indexedTo: idx.hi, owners: Object.keys(idx.owners).length, tokens: Object.keys(idx.tokens).length });
 async function indexer() {
   const W = 2000;
@@ -169,6 +206,7 @@ async function indexer() {
         if (++idxTick % 25 === 0) idxSave();
         continue;
       }
+      await learnBusyTokens(head, 2);
       idxSave();
     } catch (e) { console.error("indexer:", e.message); }
     await new Promise((r) => setTimeout(r, 3000));
@@ -302,25 +340,26 @@ export async function scanApprovals(owner) {
   owner = owner.toLowerCase();
   const hit = scanCache.get(owner);
   if (hit && Date.now() - hit.at < 60_000) return hit.res;
-  const head = parseInt(await rpc("eth_blockNumber"), 16);
+  const head = parseInt(await headHex(), 16);
   const keys = new Set(idx.owners[owner] || []);
   // full history on the busiest tokens, as many as fit in the time budget (busiest first)
   const busy = Object.entries(idx.tokens).sort((a, b) => b[1] - a[1]).slice(0, TOP_TOKENS).map(([t]) => t.split(":"));
   const SPAN = 10_000_000, deadline = Date.now() + SCAN_BUDGET_MS;
-  let tokensChecked = 0;
+  let tokensChecked = 0, partial = false;
   for (const [token, type] of busy) {
-    if (Date.now() > deadline) break;
+    if (Date.now() > deadline) { partial = true; break; }
     try {
-      const born = await bornAt(token, head);
+      // start where the token's Approval history starts (learned by the indexer), else where its code appeared
+      const born = idx.first[token + ":" + type] ?? await bornAt(token, head);
       const wins = [];
       for (let to = head; to >= born; to -= SPAN) wins.push([Math.max(born, to - SPAN + 1), to]);
       // one value per topic position: the RPC only allows the 10M-block span then
       const topic = type === "operator" ? T_APPROVAL_ALL : T_APPROVAL;
       await pool(wins, 6, async ([from, to]) => {
-        for (const l of await logsRange({ address: token, topics: [topic, pad(owner)] }, from, to)) { const t = logType(l); if (t) keys.add(pairKey(l, t)); }
+        for (const l of await logsRange({ address: token, topics: [topic, pad(owner)] }, from, to, undefined, deadline)) { const t = logType(l); if (t) keys.add(pairKey(l, t)); }
       });
       tokensChecked++;
-    } catch (e) { console.error("scan", token, e.message); }
+    } catch (e) { if (e.budget) { partial = true; break; } console.error("scan", token, e.message); }
   }
   const approvals = [];
   const list = [...keys];
@@ -345,7 +384,7 @@ export async function scanApprovals(owner) {
   }
   approvals.sort((a, b) => (b.unlimited - a.unlimited) || ((a.spenderKind === "wallet" ? 0 : 1) - (b.spenderKind === "wallet" ? 0 : 1)));
   const st = idxStatus();
-  const res = { owner, chainId: CHAIN_ID, head, recentFrom: st.indexedFrom, tokensChecked, approvals };
+  const res = { owner, chainId: CHAIN_ID, head, recentFrom: st.indexedFrom, tokensChecked, partial, approvals };
   capSet(scanCache, owner, { at: Date.now(), res }, 2_000);
   return res;
 }
